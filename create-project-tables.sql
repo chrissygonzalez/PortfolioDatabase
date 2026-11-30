@@ -24,7 +24,8 @@ create table person_address (
 	street_num	varchar(10),
 	street_name	varchar(20),
 	city		varchar(20),
-	country	varchar(20),
+	state		varchar(2),
+	country	    varchar(20),
 	postal		varchar(10),
 	primary key	(person_id, street_num, street_name, city, country, postal),
 	foreign key	(person_id) references person
@@ -85,7 +86,8 @@ create table org_address (
 	street_num	varchar(10),
 	street_name	varchar(20),
 	city		varchar(20),
-	country	varchar(20),
+	state		varchar(2),
+	country	    varchar(20),
 	postal		varchar(10),
 	primary key	(org_id, street_num, street_name, city, country, postal),
 	foreign key	(org_id) references organization
