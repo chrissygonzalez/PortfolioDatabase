@@ -34,12 +34,12 @@ insert into person (account_id, fname, lname, prof_id) values
 (4, 'Dev',    'Patel',    4),
 (5, 'Emi',    'Tanaka',   5);
 
-insert into person_address (person_id, street_num, street_name, city, country, postal) values
-(1, '12',  'Maple St',     'Toronto',  'Canada', 'M5V 2T6'),
-(2, '450', 'Oak Ave',      'Chicago',  'USA',    '60601'),
-(3, '8',   'Pine Rd',      'Austin',   'USA',    '73301'),
-(4, '77',  'Elm Blvd',     'Seattle',  'USA',    '98101'),
-(5, '3',   'Cedar Ln',     'Portland', 'USA',    '97201');
+insert into person_address (person_id, street_num, street_name, city, state, country, postal) values
+(1, '12',  'Maple St',     'Toronto', 'ON',   'Canada', 'M5V 2T6'),
+(2, '450', 'Oak Ave',      'Chicago', 'IL',  'USA',    '60601'),
+(3, '8',   'Pine Rd',      'Austin',  'TX',  'USA',    '73301'),
+(4, '77',  'Elm Blvd',     'Seattle', 'WA',   'USA',    '98101'),
+(5, '3',   'Cedar Ln',     'Portland','OR',  'USA',    '97201');
 
 insert into person_email (person_id, email) values
 (1, 'alice@example.com'),
@@ -70,9 +70,9 @@ insert into organization (account_id, title, prof_id) values
 (6, 'Code Club',        6),
 (7, 'Greenhouse Co-op', 7);
 
-insert into org_address (org_id, street_num, street_name, city, country, postal) values
-(1, '100', 'Main St',  'Chicago',  'USA', '60602'),
-(2, '25',  'Garden Way', 'Portland', 'USA', '97202');
+insert into org_address (org_id, street_num, street_name, city, state, country, postal) values
+(1, '100', 'Main St',  'Chicago', 'IL', 'USA', '60602'),
+(2, '25',  'Garden Way', 'Portland', 'OR', 'USA', '97202');
 
 insert into org_email (org_id, email) values
 (1, 'hello@codeclub.example.com'),

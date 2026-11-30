@@ -56,15 +56,15 @@ insert into organization (account_id, title, prof_id)
 select (select account_id from account where username = 'riverrun'), 'River Run Alliance', prof_id from p;
 
 -- ---------- contact info ----------
-insert into person_address (person_id, street_num, street_name, city, country, postal)
+insert into person_address (person_id, street_num, street_name, city, state, country, postal)
 select pe.id, v.street_num, v.street_name, v.city, v.country, v.postal
 from (values
-    ('fatima', '210', 'Birch St',    'Toronto',  'Canada', 'M4C 1A1'),
-    ('gus',    '9',   'Willow Ct',   'Chicago',  'USA',    '60614'),
-    ('hana',   '1500','Spruce Ave',  'Seattle',  'USA',    '98109'),
-    ('ivan',   '42',  'Aspen Dr',    'Austin',   'USA',    '78701'),
-    ('jade',   '6',   'Fir St',      'Portland', 'USA',    '97205'),
-    ('kofi',   '88',  'Walnut Pl',   'Chicago',  'USA',    '60607')
+    ('fatima', '210', 'Birch St',    'Toronto',  'ON', 'Canada', 'M4C 1A1'),
+    ('gus',    '9',   'Willow Ct',   'Chicago',  'IL', 'USA',    '60614'),
+    ('hana',   '1500','Spruce Ave',  'Seattle',  'WA', 'USA',    '98109'),
+    ('ivan',   '42',  'Aspen Dr',    'Austin',   'TX', 'USA',    '78701'),
+    ('jade',   '6',   'Fir St',      'Portland', 'OR', 'USA',    '97205'),
+    ('kofi',   '88',  'Walnut Pl',   'Chicago',  'IL', 'USA',    '60607')
 ) as v(username, street_num, street_name, city, country, postal)
 join account a on a.username = v.username
 join person pe on pe.account_id = a.account_id;
@@ -99,8 +99,8 @@ join person pe on pe.account_id = a.account_id;
 insert into org_address (org_id, street_num, street_name, city, country, postal)
 select o.org_id, v.street_num, v.street_name, v.city, v.country, v.postal
 from (values
-    ('makerspace', '300', 'Factory Rd', 'Austin',   'USA', '78702'),
-    ('riverrun',   '14',  'Bridge St',  'Portland', 'USA', '97204')
+    ('makerspace', '300', 'Factory Rd', 'Austin',   'TX', 'USA', '78702'),
+    ('riverrun',   '14',  'Bridge St',  'Portland', 'WA', 'USA', '97204')
 ) as v(username, street_num, street_name, city, country, postal)
 join account a on a.username = v.username
 join organization o on o.account_id = a.account_id;
