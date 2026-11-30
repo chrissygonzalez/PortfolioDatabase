@@ -1,10 +1,46 @@
+:root {
+    --black: #000;
+    --body-bkgd-color: #fff;
+    --header-bkgd-color: #d8f0e8;
+    --sidebar-bkgd-color: #e9f7f2;
+    --tag-bkgd-color: #f1d5d2;
+    --active-nav-color: red;
+
+    height: 100%;
+}
+
 body {
     margin: 0;
+    background-color: var(--body-bkgd-color);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
 }
 
 header {
     padding: 1em;
-    background-color: aqua;
+    background-color: var(--header-bkgd-color);
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--black);
+}
+
+#content {
+    height: 100%;
+}
+
+.logo {
+    font-weight: 600;
+    font-size: 1.5em;
+    color: var(--black);
+}
+
+a.logo{
+    text-decoration: none;
+}
+
+a.logo:hover {
+    text-decoration: underline;
 }
 
 .hidden {
@@ -12,5 +48,63 @@ header {
 }
 
 .active {
-    color: red;
+    color: var(--active-nav-color);
+}
+
+/* PROFILE VIEW STYLES */
+.profile-content {
+    display: flex;
+    width: 100%;
+    height: 100%;
+}
+
+.profile-content-main {
+    flex-grow: 1;
+    padding: 1em;
+}
+
+.profile-content-sidebar {
+    padding: 1em;
+    background-color: var(--sidebar-bkgd-color);
+    max-width: 250px;
+    border-left: 1px solid var(--black);
+}
+
+.profile-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.person::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background-image: url("../images/account_circle_24dp.svg");
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.organization::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background-image: url("../images/communities_24dp.svg");
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.tags {
+    list-style: none;
+    display: flex;
+    gap: 5px;
+    padding-inline-start: 0;
+}
+
+.tag {
+    background-color: var(--tag-bkgd-color);
+    padding: 3px 5px;
+    border-radius: 5px;
 }
