@@ -7,14 +7,15 @@
 <h2>People</h2>
 <ul>
 {% for p in people %}
-    <li>{{ p.fname }} {{ p.lname }} <a href="{{url_for('profile.view', prof_id=p.prof_id)}}">Profile</a></li>
+    <li>{{ p.fname }} {{ p.lname }} {{ p.tagline }} {{ p.city }} {{ p.state }} <a href="{{url_for('profile.view', prof_id=p.prof_id)}}">Profile</a></li>
 {% endfor %}
 </ul>
 
 <h2>Organizations</h2>
 <ul>
 {% for o in orgs %}
-    <li>{{ o.title }} <a href="{{url_for('profile.view', prof_id=o.prof_id)}}">Profile</a></li>
+    <li>{{ o.title }} {{ o.tagline }} {{ o.city }} {{ o.state }} <a href="{{url_for('profile.view', prof_id=o.prof_id)}}">Profile</a></li>
+
 {% endfor %}
 </ul>
 
