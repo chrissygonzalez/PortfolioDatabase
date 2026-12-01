@@ -153,7 +153,8 @@ def me():
 def view(prof_id):
     conn = get_db()
     cursor = conn.cursor(cursor_factory=RealDictCursor)
-    # username = session['username']
+    user_profile_id = session['profile_id']
+    is_my_profile = user_profile_id == prof_id
     
     try:
         # header
@@ -282,7 +283,7 @@ def view(prof_id):
         # to decide on following later
 
         return render_template('profile/view.html', 
-            profile=profile, tags=tags, contacts=contacts, addresses=addresses, projects=projects, membership=membership)
+            is_my_profile=is_my_profile, profile=profile, tags=tags, contacts=contacts, addresses=addresses, projects=projects, membership=membership)
 
     finally:
         cursor.close()
