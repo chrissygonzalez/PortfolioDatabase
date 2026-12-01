@@ -13,8 +13,9 @@
                 <p class="tagline">{{ profile.tagline }}</p>
             {% endif %}
 
-            {# TODO: only show if this is the logged-in user's own profile #}
-            {# <a href="#">Edit Profile</a> #}
+            {% if is_my_profile %}
+                <a href="#">Edit Profile</a>
+            {% endif %}
 
                     {# ---------- tags ---------- #}
             {% if tags %}

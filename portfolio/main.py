@@ -39,13 +39,16 @@ def home():
 
     if row['person_id'] is not None:
         account_type = 'person'
+        session['account_type'] = 'person'
         cursor.execute('SELECT * FROM person WHERE id = %s', (row['person_id'],))
     else:
         account_type = 'organization'
+        session['account_type'] = 'organization'
         cursor.execute('SELECT * FROM organization WHERE org_id = %s', (row['org_id'],))
     data = cursor.fetchone()
 
     if data['prof_id'] is not None:
+        session['profile_id'] = data['prof_id']
         return redirect(url_for('profile.me'))
 
     cursor.close()

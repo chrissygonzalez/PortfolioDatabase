@@ -57,7 +57,7 @@ select (select account_id from account where username = 'riverrun'), 'River Run 
 
 -- ---------- contact info ----------
 insert into person_address (person_id, street_num, street_name, city, state, country, postal)
-select pe.id, v.street_num, v.street_name, v.city, v.country, v.postal
+select pe.id, v.street_num, v.street_name, v.city, v.state, v.country, v.postal
 from (values
     ('fatima', '210', 'Birch St',    'Toronto',  'ON', 'Canada', 'M4C 1A1'),
     ('gus',    '9',   'Willow Ct',   'Chicago',  'IL', 'USA',    '60614'),
@@ -65,7 +65,7 @@ from (values
     ('ivan',   '42',  'Aspen Dr',    'Austin',   'TX', 'USA',    '78701'),
     ('jade',   '6',   'Fir St',      'Portland', 'OR', 'USA',    '97205'),
     ('kofi',   '88',  'Walnut Pl',   'Chicago',  'IL', 'USA',    '60607')
-) as v(username, street_num, street_name, city, country, postal)
+) as v(username, street_num, street_name, city, state, country, postal)
 join account a on a.username = v.username
 join person pe on pe.account_id = a.account_id;
 
@@ -96,12 +96,12 @@ from (values
 join account a on a.username = v.username
 join person pe on pe.account_id = a.account_id;
 
-insert into org_address (org_id, street_num, street_name, city, country, postal)
-select o.org_id, v.street_num, v.street_name, v.city, v.country, v.postal
+insert into org_address (org_id, street_num, street_name, city, state, country, postal)
+select o.org_id, v.street_num, v.street_name, v.city, v.state, v.country, v.postal
 from (values
     ('makerspace', '300', 'Factory Rd', 'Austin',   'TX', 'USA', '78702'),
     ('riverrun',   '14',  'Bridge St',  'Portland', 'WA', 'USA', '97204')
-) as v(username, street_num, street_name, city, country, postal)
+) as v(username, street_num, street_name, city, state, country, postal)
 join account a on a.username = v.username
 join organization o on o.account_id = a.account_id;
 
