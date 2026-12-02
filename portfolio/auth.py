@@ -66,14 +66,45 @@ def register():
         account_id = cursor.fetchone()[0]
 
         if account_type == 'person':
+            # create a person with form data
             cursor.execute(
-                'INSERT INTO person (account_id, fname, lname) VALUES (%s, %s, %s)',
+                'INSERT INTO person (account_id, fname, lname) VALUES (%s, %s, %s) RETURNING id',
                 (account_id, request.form['firstname'], request.form['lastname'])
             )
-        elif account_type == 'org':
+            person_id = cursor.fetchone()[0]
+
+            # create a profile with empty tagline
             cursor.execute(
-                'INSERT INTO organization (account_id, title) VALUES (%s, %s)',
+                'INSERT INTO profile (tagline) VALUES (%s) RETURNING prof_id',
+                ('',)
+            )
+            prof_id = cursor.fetchone()[0]
+
+            # update person to link created profile
+            cursor.execute(
+                'UPDATE person SET prof_id = %s WHERE id = %s',
+                (prof_id, person_id)
+            )
+            
+        elif account_type == 'org':
+            # create a org with form data
+            cursor.execute(
+                'INSERT INTO organization (account_id, title) VALUES (%s, %s) RETURNING org_id',
                 (account_id, request.form['title'])
+            )
+            org_id = cursor.fetchone()[0]
+
+            # create a profile with empty tagline
+            cursor.execute(
+                'INSERT INTO profile (tagline) VALUES (%s) RETURNING prof_id',
+                ('',)
+            )
+            prof_id = cursor.fetchone()[0]
+
+            # update org to link created profile
+            cursor.execute(
+                'UPDATE organization SET prof_id = %s WHERE org_id = %s',
+                (prof_id, org_id)
             )
         else:
             raise ValueError('unknown account type')
