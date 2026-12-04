@@ -431,6 +431,7 @@ def edit():
                     'profile/edit.html',
                     account_type=owner['account_type'],
                     profile=form,
+                    contacts=get_contacts(cursor, owner),
                     error=error
                 )
             
@@ -469,7 +470,8 @@ def edit():
         return render_template(
             'profile/edit.html',
             account_type=owner['account_type'],
-            profile=profile
+            profile=profile,
+            contacts=get_contacts(cursor, owner)
         )
     
     except Exception:
