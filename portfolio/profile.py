@@ -1,10 +1,36 @@
-from flask import Blueprint, abort, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from psycopg2 import errors
 from psycopg2.extras import RealDictCursor
 
 from .auth import login_required
 from .db import get_db
 
 bp = Blueprint('profile', __name__)
+
+# constants, to make the contact field grabbing easiers
+
+# Contact info lives in separate tables for people and organizations.
+# Table and column names are fixed here and never come from the request,
+# so it's safe to put them into SQL strings; values still go through %s.
+CONTACT_TABLES = {
+    'person': {'email': 'person_email', 'phone': 'person_phone', 'address': 'person_address'},
+    'organization': {'email': 'org_email', 'phone': 'org_phone', 'address': 'org_address'},
+}
+OWNER_COLUMNS = {'person': 'person_id', 'organization': 'org_id'}
+
+# Columns for each kind of contact info, with max lengths from create-project-tables.sql
+CONTACT_FIELDS = {
+    'email': {'email': 50},
+    'phone': {'phone': 15},
+    'address': {
+        'street_num': 10, 'street_name': 20, 'city': 20,
+        'state': 2, 'country': 20, 'postal': 10,
+    },
+}
+
+# state is the only address column not in the primary key, so it's the only
+# optional one, and it isn't used to find which row to change
+OPTIONAL_FIELDS = {'state'}
 
 def get_owner(cursor):
     """Look up the logged-in account's type, owner id, and profile id."""
@@ -41,6 +67,37 @@ def get_owner(cursor):
         'owner_id': account['org_id'],
         'prof_id': account['org_prof_id'],
     }
+
+def get_contacts(cursor, owner):
+    """Get the acct owner's emails, phones, and addresses"""
+    table_names = CONTACT_TABLES[owner['account_type']]
+    owner_col = OWNER_COLUMNS[owner['account_type']]
+    contacts = {}
+    for kind, columns in CONTACT_FIELDS.items():
+        column_list = ', '.join(columns)
+        cursor.execute(
+            f'SELECT {column_list} FROM {table_names[kind]} '
+            f'WHERE {owner_col} = %s ORDER BY {column_list}',
+            (owner['owner_id'],)
+        )
+        contacts[kind] = cursor.fetchall()
+    return contacts
+
+
+def read_contact_form(kind, prefix=''):
+    """iterate through one entry from the submitted form.
+    Returns (values, error). prefix='old_' reads the hidden original values.
+    """
+    values = {}
+    for column, max_length in CONTACT_FIELDS[kind].items():
+        value = request.form.get(prefix + column, '').strip()
+        if not value and column not in OPTIONAL_FIELDS:
+            return None, 'All fields are required (except state)'
+        if len(value) > max_length:
+            label = column.replace('_', ' ').capitalize()
+            return None, f'{label} must be {max_length} characters or less'
+        values[column] = value or None
+    return values, None
 
 @bp.route('/create', methods=['GET', 'POST'])
 @login_required
@@ -422,5 +479,77 @@ def edit():
     finally:
         cursor.close()
 
-    
-    
+# separate route for adding contacts with POST method
+@bp.route('/contact/<kind>/<action>', methods=['POST'])
+@login_required
+def contact(kind, action):
+    if kind not in CONTACT_FIELDS or action not in ('add', 'update', 'delete'):
+        abort(404)
+
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        owner = get_owner(cursor)
+        if owner is None:
+            return redirect(url_for('auth.login'))
+
+        table = CONTACT_TABLES[owner['account_type']][kind]
+        owner_col = OWNER_COLUMNS[owner['account_type']]
+
+        # if update or delete we need to find the row in the table
+        if action in ('update', 'delete'):
+            old, error = read_contact_form(kind, prefix='old_')
+            # old is a list of k, v pair that exists for each value of the contact
+            if error:
+                abort(400)
+            key_columns = [c for c in old if c not in OPTIONAL_FIELDS]
+            # where turns old^ into an AND statement
+            where = ' AND '.join([f'{owner_col} = %s'] + [f'{c} = %s' for c in key_columns])
+            where_params = [owner['owner_id']] + [old[c] for c in key_columns]
+        
+        # if add or update we need to read the new values
+        if action in ('add', 'update'):
+            new, error = read_contact_form(kind)
+            if error:
+                flash(error)
+                return redirect(url_for('profile.edit'))
+        
+        # if add...
+        if action == 'add':
+            columns = [owner_col] + list(new)
+            placeholders = ', '.join(['%s'] * len(columns))
+            cursor.execute(
+                # these f strings cannot be hacked because table, columns read from the db not
+                # the user input -
+                # only one insertion comes from user input, which is values
+                # and values is inserted using %s format, like is the default safe way
+                f'INSERT INTO {table} ({", ".join(columns)}) VALUES ({placeholders})',
+                [owner['owner_id']] + list(new.values())
+            )
+        
+        # if update...
+        elif action == 'update':
+            assignments = ', '.join(f'{c} = %s' for c in new)
+            cursor.execute(
+                f'UPDATE {table} SET {assignments} WHERE {where}',
+                list(new.values()) + where_params
+            )
+        
+        # if delete...
+        else:
+            cursor.execute(f'DELETE FROM {table} WHERE {where}', where_params)
+
+        conn.commit()
+
+    except errors.UniqueViolation:
+        conn.rollback()
+        flash(f'You already have that {kind}')
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+
+    return redirect(url_for('profile.edit'))
