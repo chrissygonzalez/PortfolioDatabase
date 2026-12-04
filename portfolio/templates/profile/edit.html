@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile{% endblock %}
+
+{% block content %}
+
+    <h1>Edit Your Profile</h1>
+
+    <form action="{{ url_for('profile.edit') }}" method="POST">
+
+        {% if account_type == 'person' %}
+            <label for="fname">First name</label>
+            <input type="text" id="fname" name="fname" maxlength="20" required
+                   value="{{ profile.fname or '' }}">
+
+            <label for="lname">Last name</label>
+            <input type="text" id="lname" name="lname" maxlength="20" required
+                   value="{{ profile.lname or '' }}">
+        {% else %}
+            <label for="title">Organization name</label>
+            <input type="text" id="title" name="title" maxlength="20" required
+                   value="{{ profile.title or '' }}">
+        {% endif %}
+
+        <label for="tagline">Tagline</label>
+        <input type="text" id="tagline" name="tagline" maxlength="100"
+               placeholder="Tell people a little about yourself"
+               value="{{ profile.tagline or '' }}">
+
+        <button type="submit">Save</button>
+
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+
+    </form>
+
+    <a href="{{ url_for('profile.me') }}">Cancel</a>
+
+{% endblock %}
