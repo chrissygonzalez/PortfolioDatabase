@@ -14,7 +14,7 @@
             {% endif %}
 
             {% if is_my_profile %}
-                <a href="#">Edit Profile</a>
+                <a href="{{ url_for('profile.edit') }}">Edit Profile</a>
             {% endif %}
 
                     {# ---------- tags ---------- #}
