@@ -15,11 +15,11 @@
 		<input type="text" name="username" placeholder="username" required/> </br>
 		<input type="password"name="password" placeholder="password" required/></br>
 	</div>
-	<div class="person">
+	<div class="person-register">
 		<input type="text" name="firstname" placeholder="firstname"/> </br>
 		<input type="text" name="lastname" placeholder="lastname"/> </br>
 	</div>
-	<div class="organization hidden">
+	<div class="organization-register hidden">
 		<input type="text" name="title" placeholder="title"/> </br>
 	</div>
 
@@ -28,11 +28,10 @@
 		<p class="error"><strong>Error:</strong> {{error}}</p>
 	{% endif %}
 </form>
-<a href="{{ url_for('main.index') }}">Go back</a>
 
 <script>
-	const personForm = document.querySelector('.person');
-	const orgForm = document.querySelector('.organization');
+	const personForm = document.querySelector('.person-register');
+	const orgForm = document.querySelector('.organization-register');
   function toggleMessage(val) {
 	if(val==='person'){
 		personForm.classList.remove('hidden');
