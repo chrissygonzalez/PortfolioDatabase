@@ -6,6 +6,41 @@ from .db import get_db
 
 bp = Blueprint('profile', __name__)
 
+def get_owner(cursor):
+    """Look up the logged-in account's type, owner id, and profile id."""
+    cursor.execute(
+        '''
+        SELECT
+            person.id AS person_id,
+            person.prof_id AS person_prof_id,
+            organization.org_id,
+            organization.prof_id AS org_prof_id
+        FROM account
+        LEFT JOIN person
+            ON person.account_id = account.account_id
+        LEFT JOIN organization
+            ON organization.account_id = account.account_id
+        WHERE account.username = %s
+        ''',
+        (session['username'],)
+    )
+    account = cursor.fetchone()
+
+    if account is None:
+        return None
+
+    if account['person_id'] is not None:
+        return {
+            'account_type': 'person',
+            'owner_id': account['person_id'],
+            'prof_id': account['person_prof_id'],
+        }
+
+    return {
+        'account_type': 'organization',
+        'owner_id': account['org_id'],
+        'prof_id': account['org_prof_id'],
+    }
 
 @bp.route('/create', methods=['GET', 'POST'])
 @login_required
@@ -96,55 +131,21 @@ def create():
 @bp.route('/me', methods=['GET'])
 @login_required
 def me():
-    # look up user's prof_id
-    username = session['username']
     conn = get_db()
     cursor = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # Find out whether this account belongs to a person or organization
-        cursor.execute(
-            '''
-            SELECT
-                person.id AS person_id,
-                person.prof_id AS person_prof_id,
-                organization.org_id,
-                organization.prof_id AS org_prof_id
-            FROM account
-            LEFT JOIN person
-                ON person.account_id = account.account_id
-            LEFT JOIN organization
-                ON organization.account_id = account.account_id
-            WHERE account.username = %s
-            ''',
-            (username,)
-        )
-        account = cursor.fetchone()
-
-        if account is None:
-            return redirect(url_for('auth.login'))
-
-        # Identify the account type and check for an existing profile
-        if account['person_id'] is not None:
-            # account_type = 'person'
-            existing_prof_id = account['person_prof_id']
-            # owner_id = account['person_id']
-        else:
-            # account_type = 'organization'
-            existing_prof_id = account['org_prof_id']
-            # owner_id = account['org_id']
-
-        if existing_prof_id is None:
-            return redirect(url_for('main.home'))
-        
-    except Exception:
-        conn.rollback()
-        raise
-
+        owner = get_owner(cursor)
     finally:
         cursor.close()
-    
-    # we got the prof_id of self are are injecting that into the general profile view
-    return redirect(url_for('profile.view', prof_id=existing_prof_id))
+
+    if owner is None:
+        return redirect(url_for('auth.login'))
+
+    if owner['prof_id'] is None:
+        return redirect(url_for('main.home'))
+
+    session['profile_id'] = owner['prof_id']
+    return redirect(url_for('profile.view', prof_id=owner['prof_id']))
 
 
 # others' profile
@@ -153,10 +154,11 @@ def me():
 def view(prof_id):
     conn = get_db()
     cursor = conn.cursor(cursor_factory=RealDictCursor)
-    user_profile_id = session['profile_id']
-    is_my_profile = user_profile_id == prof_id
-    
+
     try:
+        owner = get_owner(cursor)
+        is_my_profile = owner is not None and owner['prof_id'] == prof_id
+
         # header
         cursor.execute(
             '''
@@ -326,3 +328,99 @@ def all_profiles():
 
     finally:
         cursor.close()
+
+# edit your profile
+@bp.route('/edit', methods=['GET', 'POST'])
+@login_required
+def edit():
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        owner = get_owner(cursor)
+
+        # login first
+        if owner is None:
+            return redirect(url_for('auth.login'))
+        
+        # make a profile first
+        if owner['prof_id'] is None:
+            return redirect(url_for('profile.create'))
+        
+        if request.method == 'POST':
+            form = {
+                'tagline': request.form.get('tagline', '').strip(),
+                'fname': request.form.get('fname', '').strip(),
+                'lname': request.form.get('lname', '').strip(),
+                'title': request.form.get('title', '').strip(),
+            }
+            error = None
+            if len(form['tagline']) > 100:
+                error = 'Tagline must be 100 characters or less'
+
+            elif owner['account_type'] == 'person':
+                if not form['fname'] or not form['lname']:
+                    error = 'First and last name are required'
+                elif len(form['fname']) > 20 or len(form['lname']) > 20:
+                    error = 'First and last name must be 20 characters or less'
+            else:
+                if not form['title']:
+                    error = 'Title is required'
+                elif len(form['title']) > 20:
+                    error = 'Title must be 20 characters or less '
+            
+            if error:
+                # what was there before
+                return render_template(
+                    'profile/edit.html',
+                    account_type=owner['account_type'],
+                    profile=form,
+                    error=error
+                )
+            
+            cursor.execute(
+                'UPDATE profile SET tagline = %s WHERE prof_id = %s',
+                (form['tagline'], owner['prof_id'])
+            )
+
+            if owner['account_type'] == 'person':
+                cursor.execute(
+                    'UPDATE person SET fname = %s, lname = %s WHERE id = %s',
+                    (form['fname'], form['lname'], owner['owner_id'])
+                )
+            else: # if organization
+                cursor.execute(
+                    'UPDATE organization SET title = %s WHERE org_id = %s',
+                    (form['title'], owner['owner_id'])
+                )
+
+            conn.commit()
+            return redirect(url_for('profile.me'))
+        
+        # GET - get all the current stuff that was just updated
+        cursor.execute(
+            '''
+            SELECT profile.tagline, person.fname, person.lname, organization.title
+            FROM profile
+            LEFT JOIN person ON person.prof_id = profile.prof_id
+            LEFT JOIN organization ON organization.prof_id = profile.prof_id
+            WHERE profile.prof_id = %s
+            ''',
+            (owner['prof_id'],)
+        )
+        profile = cursor.fetchone()
+
+        return render_template(
+            'profile/edit.html',
+            account_type=owner['account_type'],
+            profile=profile
+        )
+    
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+
+    
+    
