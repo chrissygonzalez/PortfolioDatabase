@@ -452,7 +452,8 @@ def edit():
                 )
 
             conn.commit()
-            return redirect(url_for('profile.me'))
+            flash('Profile saved', 'success')
+            return redirect(url_for('profile.edit'))
         
         # GET - get all the current stuff that was just updated
         cursor.execute(
@@ -494,6 +495,9 @@ def contact(kind, action):
         owner = get_owner(cursor)
         if owner is None:
             return redirect(url_for('auth.login'))
+        
+        if owner['prof_id'] is None: 
+            return redirect(url_for('profile.create'))
 
         table = CONTACT_TABLES[owner['account_type']][kind]
         owner_col = OWNER_COLUMNS[owner['account_type']]
@@ -513,7 +517,7 @@ def contact(kind, action):
         if action in ('add', 'update'):
             new, error = read_contact_form(kind)
             if error:
-                flash(error)
+                flash(error, 'error')
                 return redirect(url_for('profile.edit'))
         
         # if add...
@@ -546,7 +550,7 @@ def contact(kind, action):
 
     except errors.UniqueViolation:
         conn.rollback()
-        flash(f'You already have that {kind}')
+        flash(f'You already have that {kind}', 'error')
 
     except Exception:
         conn.rollback()

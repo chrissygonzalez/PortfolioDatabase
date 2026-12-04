@@ -6,6 +6,10 @@
 
     <h1>Edit Your Profile</h1>
 
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p class="{{ category }}">{{ message }}</p>
+    {% endfor %}
+
     <form action="{{ url_for('profile.edit') }}" method="POST">
 
         {% if account_type == 'person' %}
@@ -35,6 +39,76 @@
 
     </form>
 
-    <a href="{{ url_for('profile.me') }}">Cancel</a>
+    {# ---------- emails ---------- #}
+    <section>
+        <h2>Emails</h2>
+        {% for e in contacts.email %}
+            <form action="{{ url_for('profile.contact', kind='email', action='update') }}" method="POST">
+                <input type="hidden" name="old_email" value="{{ e.email }}">
+                <input type="email" name="email" maxlength="50" required value="{{ e.email }}">
+                <button type="submit">Save</button>
+                <button type="submit" formnovalidate
+                        formaction="{{ url_for('profile.contact', kind='email', action='delete') }}">Delete</button>
+            </form>
+        {% endfor %}
+        <form action="{{ url_for('profile.contact', kind='email', action='add') }}" method="POST">
+            <input type="email" name="email" maxlength="50" required placeholder="New email">
+            <button type="submit">Add</button>
+        </form>
+    </section>
+
+    {# ---------- phones ---------- #}
+    <section>
+        <h2>Phones</h2>
+        {% for p in contacts.phone %}
+            <form action="{{ url_for('profile.contact', kind='phone', action='update') }}" method="POST">
+                <input type="hidden" name="old_phone" value="{{ p.phone }}">
+                <input type="tel" name="phone" maxlength="15" required value="{{ p.phone }}">
+                <button type="submit">Save</button>
+                <button type="submit" formnovalidate
+                        formaction="{{ url_for('profile.contact', kind='phone', action='delete') }}">Delete</button>
+            </form>
+        {% endfor %}
+        <form action="{{ url_for('profile.contact', kind='phone', action='add') }}" method="POST">
+            <input type="tel" name="phone" maxlength="15" required placeholder="New phone">
+            <button type="submit">Add</button>
+        </form>
+    </section>
+
+    {# ---------- addresses ---------- #}
+    <section>
+        <h2>Addresses</h2>
+        {% for a in contacts.address %}
+            <form action="{{ url_for('profile.contact', kind='address', action='update') }}" method="POST">
+                <input type="hidden" name="old_street_num" value="{{ a.street_num }}">
+                <input type="hidden" name="old_street_name" value="{{ a.street_name }}">
+                <input type="hidden" name="old_city" value="{{ a.city }}">
+                <input type="hidden" name="old_state" value="{{ a.state or '' }}">
+                <input type="hidden" name="old_country" value="{{ a.country }}">
+                <input type="hidden" name="old_postal" value="{{ a.postal }}">
+
+                <input type="text" name="street_num" maxlength="10" required placeholder="No." value="{{ a.street_num }}">
+                <input type="text" name="street_name" maxlength="20" required placeholder="Street" value="{{ a.street_name }}">
+                <input type="text" name="city" maxlength="20" required placeholder="City" value="{{ a.city }}">
+                <input type="text" name="state" maxlength="2" placeholder="State" value="{{ a.state or '' }}">
+                <input type="text" name="country" maxlength="20" required placeholder="Country" value="{{ a.country }}">
+                <input type="text" name="postal" maxlength="10" required placeholder="Postal code" value="{{ a.postal }}">
+                <button type="submit">Save</button>
+                <button type="submit" formnovalidate
+                        formaction="{{ url_for('profile.contact', kind='address', action='delete') }}">Delete</button>
+            </form>
+        {% endfor %}
+        <form action="{{ url_for('profile.contact', kind='address', action='add') }}" method="POST">
+            <input type="text" name="street_num" maxlength="10" required placeholder="No.">
+            <input type="text" name="street_name" maxlength="20" required placeholder="Street">
+            <input type="text" name="city" maxlength="20" required placeholder="City">
+            <input type="text" name="state" maxlength="2" placeholder="State">
+            <input type="text" name="country" maxlength="20" required placeholder="Country">
+            <input type="text" name="postal" maxlength="10" required placeholder="Postal code">
+            <button type="submit">Add</button>
+        </form>
+    </section>
+
+    <a href="{{ url_for('profile.me') }}">Done</a>
 
 {% endblock %}
