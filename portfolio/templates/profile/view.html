@@ -30,8 +30,10 @@
         </section>
 
         {# ---------- projects ---------- #}
+        <!-- TODO: don't let organizations create projects, but then they won't have any, so don't show this section -->
         <section>
             <h2>Projects</h2>
+            <a class="link-button" href="{{ url_for('project.create') }}">Add Project</a>
             {% if projects %}
                 {% for p in projects %}
                     <article>

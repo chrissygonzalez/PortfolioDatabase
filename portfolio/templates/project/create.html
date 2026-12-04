@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Create Project{% endblock %}
+
+{% block content %}
+    <div class="content-margin">
+        <h1>Add Project</h1>
+
+        <form class="form-flex" action="{{ url_for('project.create') }}" method="POST">
+            <div>
+                <label class="form-label" for="title">Title</label>
+                <input class="form-field" type="text" name="title" placeholder="Add a title" required/> </br>
+                <label class="form-label" for="description">Description</label>
+                <textarea class="form-field" type="description" name="description" placeholder="Add a description" required>
+                </textarea></br>
+                <label class="form-label" for="team">Additional Team Members</label>
+                <select class="form-field form-select" id="team-select" name="team" multiple onchange="showRadioButtons(this)">
+                    {% if all_people %}
+                        {% for p in all_people %}
+                            {% if p.account_id != current_user_id %}
+                                <option value="{{ p.id }}">
+                                    {{ p.fname }} {{ p.lname }}
+                                </option>
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <option value="" disabled>No people available</option>
+                    {% endif %}
+                </select>
+                <fieldset class="form-fieldset">
+                    <legend class="form-label">Choose a team lead</legend>
+                    <div id="team-radios"></div>
+                </fieldset>
+            </div>
+            <div class="form-buttons">
+                <a class="link-button" href="{{ url_for('profile.me') }}">Cancel</a>
+                <input class="link-button primary" type="submit" value="Save"/>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const teamSelect = document.querySelector('#team-select');
+        const teamRadioBtns = document.querySelector('#team-radios');
+        const allPeople = {{ all_people | tojson }};
+        const currUserId = {{ current_user_id | tojson }};
+
+        function showRadioButtons(s){
+            teamRadioBtns.replaceChildren();
+            const memberIds = new Set(Array.from(s.selectedOptions).map(option => Number(option.value)));
+            let potentialLeads = allPeople.filter(p => memberIds.has(p.id));
+            const currUser = allPeople.filter(p => p.account_id === currUserId);
+            potentialLeads = [...currUser, ...potentialLeads];
+
+            for(let p of potentialLeads){
+                const container = document.createElement('div');
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.id = `lead-${p.id}`;
+                radio.name = 'lead_id';
+                radio.value = p.id;
+                radio.checked = p.account_id === currUserId;
+
+                const label = document.createElement('label');
+                label.htmlFor = radio.id;
+                label.textContent = `${p.fname} ${p.lname}`;
+
+                container.appendChild(radio);
+                container.appendChild(label);
+                teamRadioBtns.appendChild(container);
+            }
+        }
+        document.addEventListener("DOMContentLoaded", () => {
+            showRadioButtons(teamSelect);
+        });
+    </script>
+{% endblock %}

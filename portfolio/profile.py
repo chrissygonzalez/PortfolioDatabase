@@ -359,23 +359,25 @@ def all_profiles():
         cursor.execute('''
             SELECT person.fname, person.lname, person_address.city, person_address.state, profile.tagline, profile.prof_id 
             FROM person
-            JOIN person_address
+            LEFT JOIN person_address
                 ON person.id = person_address.person_id
-            JOIN profile
-                ON profile.prof_id = person.prof_id;
+            LEFT JOIN profile
+                ON profile.prof_id = person.prof_id
+            WHERE profile.prof_id IS NOT NULL;
          ''')
         people_with_profiles = cursor.fetchall()
-        print(people_with_profiles)
+        #print(people_with_profiles)
 
         cursor.execute('''
             SELECT organization.title, org_address.city, org_address.state, profile.tagline, profile.prof_id 
             FROM organization
-            JOIN org_address
+            LEFT JOIN org_address
                 ON organization.org_id = org_address.org_id
-            JOIN profile
-                ON profile.prof_id = organization.prof_id;''')
+            LEFT JOIN profile
+                ON profile.prof_id = organization.prof_id
+            WHERE profile.prof_id IS NOT NULL;''')
         orgs_with_profiles = cursor.fetchall()
-        print(orgs_with_profiles)
+        #print(orgs_with_profiles)
 
         return render_template('profile/all.html', people=people_with_profiles, orgs=orgs_with_profiles)
 
