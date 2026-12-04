@@ -30,30 +30,31 @@ def create():
             (request.form['title'], request.form['description'])
         )
         proj_id = cursor.fetchone()['proj_id']
-        profile_id = session['profile_id']
-        cursor.execute('INSERT INTO profile_project (prof_id, proj_id) VALUES (%s, %s)',
-            (profile_id, proj_id))
 
         cursor.execute('SELECT id FROM person WHERE account_id = %s', (current_user,))
         curr_person_id = cursor.fetchone()['id']
-        team_lead = request.form['lead_id']
-        team = request.form.getlist('team')
-        team.append(curr_person_id)
+
+        team_lead = int(request.form['lead_id'])
+        team = {int(x) for x in request.form.getlist('team')}
+        team.add(curr_person_id)
+
         for p in team:
-            is_lead = int(p) == int(team_lead)
             cursor.execute(
-                '''
-                INSERT INTO project_member (proj_id, member_id, is_lead) VALUES (%s, %s, %s)
-                ''',
-                (proj_id, p, is_lead)
+                'INSERT INTO project_member (proj_id, member_id, is_lead) VALUES (%s, %s, %s)',
+                (proj_id, p, p == team_lead)
             )
 
-        # TODO: go through the team members and create profile projects for them
-        # which means getting their profile ids
+            cursor.execute('SELECT prof_id FROM person WHERE id = %s', (p,))
+            prof_id = cursor.fetchone()['prof_id']
+            if prof_id is not None:
+                cursor.execute(
+                    'INSERT INTO profile_project (prof_id, proj_id) VALUES (%s, %s)',
+                    (prof_id, proj_id)
+                )
+
         conn.commit()
 
     except Exception:
-        # print('Exception!')
         conn.rollback()
         raise
 

@@ -303,10 +303,25 @@ def view(prof_id):
         #projects
         cursor.execute(
             '''
-            SELECT project.proj_id, project.title, project.descr
+            SELECT project.proj_id, project.title, project.descr,
+                   coalesce(
+                       json_agg(
+                           json_build_object(
+                               'id', person.id,
+                               'fname', person.fname,
+                               'lname', person.lname,
+                               'is_lead', project_member.is_lead
+                           )
+                           ORDER BY project_member.is_lead DESC, person.lname
+                       ) FILTER (WHERE person.id IS NOT NULL),
+                       '[]'::json
+                   ) AS members
             FROM profile_project
             JOIN project ON project.proj_id = profile_project.proj_id
+            LEFT JOIN project_member ON project_member.proj_id = project.proj_id
+            LEFT JOIN person ON person.id = project_member.member_id
             WHERE profile_project.prof_id = %s
+            GROUP BY project.proj_id
             ORDER BY project.title
             ''', 
             (prof_id,)
