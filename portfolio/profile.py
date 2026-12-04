@@ -499,7 +499,7 @@ def contact(kind, action):
         # if update or delete we need to find the row in the table
         if action in ('update', 'delete'):
             old, error = read_contact_form(kind, prefix='old_')
-            # old is a list of k, v pair that exists for each value of the contact
+            # old is a dict of k, v pair that exists for each value of the contact
             if error:
                 abort(400)
             key_columns = [c for c in old if c not in OPTIONAL_FIELDS]
@@ -519,7 +519,8 @@ def contact(kind, action):
             columns = [owner_col] + list(new)
             placeholders = ', '.join(['%s'] * len(columns))
             cursor.execute(
-                # these f strings cannot be hacked because table, columns read from the db not
+                # these f strings cannot be hacked because 
+                # table and column names come from our constants, not user input
                 # the user input -
                 # only one insertion comes from user input, which is values
                 # and values is inserted using %s format, like is the default safe way
