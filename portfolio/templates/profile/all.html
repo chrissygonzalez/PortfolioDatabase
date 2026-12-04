@@ -5,16 +5,24 @@
 {% block content %}
 <h1>All Profiles</h1>
 <h2>People</h2>
-<ul>
+<ul class="profile-list">
 {% for p in people %}
-    <li>{{ p.fname }} {{ p.lname }} {{ p.tagline }} {{ p.city }} {{ p.state }} <a href="{{url_for('profile.view', prof_id=p.prof_id)}}">Profile</a></li>
+    <li class="profile-link">
+        <strong><a href="{{url_for('profile.view', prof_id=p.prof_id)}}">{{ p.fname }} {{ p.lname }}</a></strong> 
+        <em>{{ p.city if p.city }} {{ p.state if p.state }}</em>
+        <p class="tagline">{{ p.tagline if p.tagline }}</p>
+    </li>
 {% endfor %}
 </ul>
 
 <h2>Organizations</h2>
-<ul>
+<ul class="profile-list">
 {% for o in orgs %}
-    <li>{{ o.title }} {{ o.tagline }} {{ o.city }} {{ o.state }} <a href="{{url_for('profile.view', prof_id=o.prof_id)}}">Profile</a></li>
+    <li class="profile-link">
+        <strong><a href="{{url_for('profile.view', prof_id=o.prof_id)}}">{{ o.title }}</a></strong>
+        <em>{{ o.city if o.city }} {{ o.state if o.state }}</em>
+        <p class="tagline">{{ o.tagline }}</p>
+    </li>
 
 {% endfor %}
 </ul>

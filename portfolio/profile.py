@@ -303,10 +303,25 @@ def view(prof_id):
         #projects
         cursor.execute(
             '''
-            SELECT project.proj_id, project.title, project.descr
+            SELECT project.proj_id, project.title, project.descr,
+                   coalesce(
+                       json_agg(
+                           json_build_object(
+                               'id', person.id,
+                               'fname', person.fname,
+                               'lname', person.lname,
+                               'is_lead', project_member.is_lead
+                           )
+                           ORDER BY project_member.is_lead DESC, person.lname
+                       ) FILTER (WHERE person.id IS NOT NULL),
+                       '[]'::json
+                   ) AS members
             FROM profile_project
             JOIN project ON project.proj_id = profile_project.proj_id
+            LEFT JOIN project_member ON project_member.proj_id = project.proj_id
+            LEFT JOIN person ON person.id = project_member.member_id
             WHERE profile_project.prof_id = %s
+            GROUP BY project.proj_id
             ORDER BY project.title
             ''', 
             (prof_id,)
@@ -359,23 +374,25 @@ def all_profiles():
         cursor.execute('''
             SELECT person.fname, person.lname, person_address.city, person_address.state, profile.tagline, profile.prof_id 
             FROM person
-            JOIN person_address
+            LEFT JOIN person_address
                 ON person.id = person_address.person_id
-            JOIN profile
-                ON profile.prof_id = person.prof_id;
+            LEFT JOIN profile
+                ON profile.prof_id = person.prof_id
+            WHERE profile.prof_id IS NOT NULL;
          ''')
         people_with_profiles = cursor.fetchall()
-        print(people_with_profiles)
+        #print(people_with_profiles)
 
         cursor.execute('''
             SELECT organization.title, org_address.city, org_address.state, profile.tagline, profile.prof_id 
             FROM organization
-            JOIN org_address
+            LEFT JOIN org_address
                 ON organization.org_id = org_address.org_id
-            JOIN profile
-                ON profile.prof_id = organization.prof_id;''')
+            LEFT JOIN profile
+                ON profile.prof_id = organization.prof_id
+            WHERE profile.prof_id IS NOT NULL;''')
         orgs_with_profiles = cursor.fetchall()
-        print(orgs_with_profiles)
+        #print(orgs_with_profiles)
 
         return render_template('profile/all.html', people=people_with_profiles, orgs=orgs_with_profiles)
 
