@@ -108,6 +108,33 @@
             <button type="submit">Add</button>
         </form>
     </section>
+    
+    {# ---------- tags ---------- #}
+    <section>
+        <h2>Tags</h2>
+
+        {% for tag in tags %}
+            <form action="{{ url_for('profile.remove_tag', tag_id=tag.tag_id) }}"
+                method="POST">
+                <span>{{ tag.content }}</span>
+                <button type="submit">Delete</button>
+            </form>
+        {% else %}
+            <p>You haven't added any tags yet.</p>
+        {% endfor %}
+
+        <form action="{{ url_for('profile.add_tag') }}" method="POST">
+            <input
+                type="text"
+                name="content"
+                maxlength="255"
+                placeholder="Enter a tag"
+                required
+            >
+            <button type="submit">Add Tag</button>
+        </form>
+    </section>
+    
 
     <a href="{{ url_for('profile.me') }}">Done</a>
 

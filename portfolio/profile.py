@@ -577,3 +577,102 @@ def contact(kind, action):
         cursor.close()
 
     return redirect(url_for('profile.edit'))
+
+# Add a tag to your own profile
+@bp.route('/tag/add', methods=['POST'])
+@login_required
+def add_tag():
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        owner = get_owner(cursor)
+
+        if owner is None:
+            return redirect(url_for('auth.login'))
+
+        if owner['prof_id'] is None:
+            return redirect(url_for('profile.create'))
+
+        content = request.form.get('content', '').strip()
+
+        if not content:
+            flash('Tag cannot be empty', 'error')
+            return redirect(url_for('profile.edit'))
+
+        if len(content) > 255:
+            flash('Tag must be 255 characters or fewer', 'error')
+            return redirect(url_for('profile.edit'))
+
+        # Check whether this tag already exists
+        cursor.execute(
+            'SELECT tag_id FROM tag WHERE LOWER(content) = LOWER(%s)',
+            (content,)
+        )
+        tag = cursor.fetchone()
+
+        # Create the tag if it doesn't exist
+        if tag is None:
+            cursor.execute(
+                'INSERT INTO tag (content) VALUES (%s) RETURNING tag_id',
+                (content,)
+            )
+            tag = cursor.fetchone()
+
+        # Associate the tag with the user's profile
+        cursor.execute(
+            '''
+            INSERT INTO profile_tag (prof_id, tag_id)
+            VALUES (%s, %s)
+            ON CONFLICT DO NOTHING
+            ''',
+            (owner['prof_id'], tag['tag_id'])
+        )
+
+        conn.commit()
+        flash('Tag added', 'success')
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+
+    return redirect(url_for('profile.edit'))
+
+# Remove a tag from your own profile
+@bp.route('/tag/remove/<int:tag_id>', methods=['POST'])
+@login_required
+def remove_tag(tag_id):
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        owner = get_owner(cursor)
+
+        if owner is None:
+            return redirect(url_for('auth.login'))
+
+        if owner['prof_id'] is None:
+            return redirect(url_for('profile.create'))
+
+        cursor.execute(
+            '''
+            DELETE FROM profile_tag
+            WHERE prof_id = %s AND tag_id = %s
+            ''',
+            (owner['prof_id'], tag_id)
+        )
+
+        conn.commit()
+        flash('Tag removed', 'success')
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+
+    return redirect(url_for('profile.edit'))
