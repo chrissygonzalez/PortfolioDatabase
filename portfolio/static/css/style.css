@@ -188,3 +188,22 @@ a.logo:hover {
     /* display: flex;
     flex-direction: column; */
 }
+
+.project-header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.project-article {
+    border-top: 1px solid var(--black);
+}
+
+.project-article h3 {
+    margin: 5px 0;
+}
+
+.project-article p {
+    margin: 0;
+}
