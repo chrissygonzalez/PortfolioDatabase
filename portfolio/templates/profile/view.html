@@ -25,7 +25,9 @@
                 </form>
             {% endif %}
 
-            <p>{{ follower_count }} followers</p>
+            {% if profile.prof_type == 'person' %}
+                <p>{{ follower_count }} followers</p>
+            {% endif %}
 
                     {# ---------- tags ---------- #}
             {% if tags %}

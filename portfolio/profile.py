@@ -251,6 +251,9 @@ def view(prof_id):
             abort(404)
 
         # follower count and following status
+        follower_count = 0
+        is_following = False
+
         if profile['prof_type'] == 'person':
             cursor.execute(
                 '''
@@ -262,7 +265,6 @@ def view(prof_id):
             )
             follower_count = cursor.fetchone()['follower_count']
 
-            is_following = False
             if owner is not None and owner['account_type'] == 'person':
                 cursor.execute(
                     '''
@@ -277,35 +279,10 @@ def view(prof_id):
                 )
                 is_following = cursor.fetchone()['is_following']
 
-        else:
-            cursor.execute(
-                '''
-                SELECT COUNT(*) AS follower_count
-                FROM following_org
-                WHERE follows_org_id = %s
-                ''',
-                (profile['org_id'],)
-            )
-            follower_count = cursor.fetchone()['follower_count']
-
-            is_following = False
-            if owner is not None and owner['account_type'] == 'person':
-                cursor.execute(
-                    '''
-                    SELECT EXISTS (
-                        SELECT 1
-                        FROM following_org
-                        WHERE person_id = %s
-                        AND follows_org_id = %s
-                    ) AS is_following
-                    ''',
-                    (owner['owner_id'], profile['org_id'])
-                )
-                is_following = cursor.fetchone()['is_following']
-
         can_follow = (
             owner is not None
             and owner['account_type'] == 'person'
+            and profile['prof_type'] == 'person'
             and not is_my_profile
         )
 
@@ -400,11 +377,11 @@ def view(prof_id):
         )
         projects = cursor.fetchall()
 
-        # membership / or member of 
         
+        # membership / or member of
         cursor.execute(
             '''
-            -- Organizations a person belongs to
+            -- Organizations a person is formally a member of
             SELECT organization.title AS name, organization.prof_id,
                 string_agg(membership.role, ', ' ORDER BY membership.role) AS roles
             FROM person
@@ -415,17 +392,7 @@ def view(prof_id):
 
             UNION ALL
 
-            -- Organizations a person follows
-            SELECT organization.title AS name, organization.prof_id,
-                'Follower' AS roles
-            FROM person
-            JOIN following_org ON following_org.person_id = person.id
-            JOIN organization ON organization.org_id = following_org.follows_org_id
-            WHERE person.prof_id = %s
-
-            UNION ALL
-
-            -- People who formally belong to an organization
+            -- People who are formal members of an organization
             SELECT person.fname || ' ' || person.lname AS name, person.prof_id,
                 string_agg(membership.role, ', ' ORDER BY membership.role) AS roles
             FROM organization
@@ -434,23 +401,11 @@ def view(prof_id):
             WHERE organization.prof_id = %s
             GROUP BY person.id, person.fname, person.lname, person.prof_id
 
-            UNION ALL
-
-            -- People who follow an organization
-            SELECT person.fname || ' ' || person.lname AS name, person.prof_id,
-                'Follower' AS roles
-            FROM organization
-            JOIN following_org ON following_org.follows_org_id = organization.org_id
-            JOIN person ON person.id = following_org.person_id
-            WHERE organization.prof_id = %s
-
             ORDER BY name
             ''',
-            (prof_id, prof_id, prof_id, prof_id)
+            (prof_id, prof_id)
         )
         membership = cursor.fetchall()
-
-        # to decide on following later
 
         return render_template(
             'profile/view.html',
@@ -469,7 +424,8 @@ def view(prof_id):
     finally:
         cursor.close()
 
-# Follow / unfollow a profile
+
+# Follow / unfollow another person
 @bp.route('/follow/<int:prof_id>', methods=['POST'])
 @login_required
 def follow(prof_id):
@@ -483,18 +439,12 @@ def follow(prof_id):
         if owner is None or owner['account_type'] != 'person':
             abort(403)
 
-        # Find the profile being followed
+        # Find the person being followed
         cursor.execute(
             '''
-            SELECT person.id AS person_id,
-                   organization.org_id,
-                   CASE WHEN person.id IS NOT NULL
-                        THEN 'person'
-                        ELSE 'organization'
-                   END AS prof_type
+            SELECT person.id AS person_id
             FROM profile
-            LEFT JOIN person ON person.prof_id = profile.prof_id
-            LEFT JOIN organization ON organization.prof_id = profile.prof_id
+            JOIN person ON person.prof_id = profile.prof_id
             WHERE profile.prof_id = %s
             ''',
             (prof_id,)
@@ -508,49 +458,38 @@ def follow(prof_id):
         if owner['prof_id'] == prof_id:
             abort(400)
 
-        # Select the appropriate following table
-        if target['prof_type'] == 'person':
-            table = 'following'
-            target_column = 'follows_person_id'
-            target_id = target['person_id']
-        else:
-            table = 'following_org'
-            target_column = 'follows_org_id'
-            target_id = target['org_id']
-
-        # Check whether the user already follows this profile
+        # Check whether already following
         cursor.execute(
-            f'''
+            '''
             SELECT EXISTS (
-                SELECT 1 FROM {table}
+                SELECT 1
+                FROM following
                 WHERE person_id = %s
-                AND {target_column} = %s
+                AND follows_person_id = %s
             ) AS is_following
             ''',
-            (owner['owner_id'], target_id)
+            (owner['owner_id'], target['person_id'])
         )
 
         is_following = cursor.fetchone()['is_following']
 
         if is_following:
-            # Unfollow
             cursor.execute(
-                f'''
-                DELETE FROM {table}
+                '''
+                DELETE FROM following
                 WHERE person_id = %s
-                AND {target_column} = %s
+                AND follows_person_id = %s
                 ''',
-                (owner['owner_id'], target_id)
+                (owner['owner_id'], target['person_id'])
             )
         else:
-            # Follow
             cursor.execute(
-                f'''
-                INSERT INTO {table} (person_id, {target_column})
+                '''
+                INSERT INTO following (person_id, follows_person_id)
                 VALUES (%s, %s)
                 ON CONFLICT DO NOTHING
                 ''',
-                (owner['owner_id'], target_id)
+                (owner['owner_id'], target['person_id'])
             )
 
         conn.commit()
