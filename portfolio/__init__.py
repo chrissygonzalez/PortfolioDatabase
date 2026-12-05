@@ -15,11 +15,12 @@ def create_app():
         DB_PASSWORD=os.environ.get('DB_PASSWORD', 'postgres'),
     )
 
-    from . import auth, db, main, profile
+    from . import auth, db, main, profile, project
 
     db.init_app(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(main.bp)
     app.register_blueprint(profile.bp, url_prefix='/profile')
+    app.register_blueprint(project.bp, url_prefix='/project')
 
     return app

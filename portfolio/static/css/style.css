@@ -5,6 +5,9 @@
     --sidebar-bkgd-color: #e9f7f2;
     --tag-bkgd-color: #f1d5d2;
     --active-nav-color: red;
+    --shadow: #ccc;
+    --button: #e1e1e1;
+    --primary: #9bffde;
 
     height: 100%;
 }
@@ -27,6 +30,10 @@ header {
 
 #content {
     height: 100%;
+}
+
+.content-margin {
+    margin: 1em;
 }
 
 .logo {
@@ -107,4 +114,77 @@ a.logo:hover {
     background-color: var(--tag-bkgd-color);
     padding: 3px 5px;
     border-radius: 5px;
+}
+
+.tagline {
+    margin: 0;
+}
+
+/* .profile-list {
+    list-style-type: none;
+    padding-inline-start: 0;
+} */
+
+.profile-link {
+    margin: 5px 0;
+    /* border-top: 1px solid var(--shadow); */
+}
+
+/* PROJECT STYLES */
+.form-flex {
+    display: flex;
+    flex-direction: column;
+    width: 75%;
+}
+
+.form-label {
+    display: block;
+    margin-top: 1em;
+    font-weight: 600;
+}
+
+.form-field {
+    width: 100%;
+}
+
+.form-select {
+    resize: vertical;
+}
+
+.form-fieldset {
+    border: none;
+    margin: 1em 0 0 0;
+    padding: 0;
+}
+
+.link-button {
+    color: var(--black);
+    background-color: var(--button);
+    border: 1px solid var(--black);
+    text-decoration: none;
+    cursor: pointer;
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    font-size: 1em;
+    padding: 5px;
+    border-radius: 5px;
+    filter: drop-shadow(0 2px 1px var(--shadow));
+}
+
+.primary {
+    background-color: var(--primary);
+}
+
+.link-button:hover {
+    filter: unset;
+}
+
+.form-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+#team-radios {
+    /* display: flex;
+    flex-direction: column; */
 }
