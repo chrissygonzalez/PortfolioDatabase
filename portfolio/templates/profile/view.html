@@ -15,7 +15,17 @@
 
             {% if is_my_profile %}
                 <a href="{{ url_for('profile.edit') }}">Edit Profile</a>
+            {% elif can_follow %}
+                <form method="POST" action="{{ url_for('profile.follow', prof_id=profile.prof_id) }}">
+                    {% if is_following %}
+                        <button type="submit">Unfollow</button>
+                    {% else %}
+                        <button type="submit">Follow</button>
+                    {% endif %}
+                </form>
             {% endif %}
+
+            <p>{{ follower_count }} followers</p>
 
                     {# ---------- tags ---------- #}
             {% if tags %}
