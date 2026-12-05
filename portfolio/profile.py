@@ -83,6 +83,19 @@ def get_contacts(cursor, owner):
         contacts[kind] = cursor.fetchall()
     return contacts
 
+def get_profile_tags(cursor, prof_id):
+    """Get all tags associated with a profile."""
+    cursor.execute(
+        '''
+        SELECT tag.tag_id, tag.content
+        FROM profile_tag
+        JOIN tag ON tag.tag_id = profile_tag.tag_id
+        WHERE profile_tag.prof_id = %s
+        ORDER BY tag.content
+        ''',
+        (prof_id,)
+    )
+    return cursor.fetchall()
 
 def read_contact_form(kind, prefix=''):
     """iterate through one entry from the submitted form.
@@ -449,6 +462,7 @@ def edit():
                     account_type=owner['account_type'],
                     profile=form,
                     contacts=get_contacts(cursor, owner),
+                    tags=get_profile_tags(cursor, owner['prof_id']),
                     error=error
                 )
             
@@ -489,7 +503,8 @@ def edit():
             'profile/edit.html',
             account_type=owner['account_type'],
             profile=profile,
-            contacts=get_contacts(cursor, owner)
+            contacts=get_contacts(cursor, owner),
+            tags=get_profile_tags(cursor, owner['prof_id'])
         )
     
     except Exception:
