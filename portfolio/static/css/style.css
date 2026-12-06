@@ -1,6 +1,7 @@
 :root {
     --black: #000;
     --gray: #666;
+    --brand-green: #03332a;
     --body-bkgd-color: #fff;
     --header-bkgd-color: #d8f0e8;
     --sidebar-bkgd-color: #e9f7f2;
@@ -11,6 +12,8 @@
     --primary: #9bffde;
 
     height: 100%;
+
+    font-family: 'Inter', sans-serif;
 }
 
 body {
@@ -21,45 +24,104 @@ body {
     height: 100%;
 }
 
-header {
-    padding: 1em;
-    background-color: var(--header-bkgd-color);
-    display: flex;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--black);
-}
-
 #content {
     height: 100%;
+}
+
+.auth-page {
+    background-color: var(--header-bkgd-color);
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    padding: 20px 20px 0 20px;
 }
 
 .content-margin {
     margin: 1em;
 }
 
+.hidden {
+    display: none;
+}
+
+h1 {
+    font-size: 1.75em;
+}
+
+/* HEADER STYLES */
+header {
+    padding: 1em;
+    background-color: var(--header-bkgd-color);
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--black);
+    align-items: center;
+}
+
 .logo {
-    font-weight: 600;
-    font-size: 1.5em;
-    color: var(--black);
+    font-weight: 800;
+    letter-spacing: 0.25px;
+    font-size: 1.25em;
+    color: var(--brand-green);
 }
 
 a.logo{
     text-decoration: none;
+    padding: 5px;
+    border-radius: 5px;
 }
 
 a.logo:hover {
-    text-decoration: underline;
-}
-
-.hidden {
-    display: none;
+    background-color: var(--body-bkgd-color);
 }
 
 .active {
     color: var(--active-nav-color);
 }
 
+.nav-link {
+    text-decoration: none;
+    color: var(--brand-green);
+    font-weight: 600;
+    margin-left: 1em;
+    padding: 5px;
+    border-radius: 5px;
+}
+
+.nav-link:hover {
+    background-color: var(--body-bkgd-color);
+    cursor: pointer;
+}
+
+/* LANDING STYLES */
+
+.landing {
+    background-color: var(--header-bkgd-color);
+    display: flex;
+    height: 100%;
+    flex-direction: row;
+    align-items: center;
+    color: var(--brand-green);
+    justify-content: center;
+}
+
+.landing-text {
+    max-width: 400px;
+}
+
+.landing h2 {
+    font-weight: 300;
+}
+
 /* PROFILE VIEW STYLES */
+.profile-section-header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--black);
+}
+
 .profile-content {
     display: flex;
     width: 100%;
@@ -71,11 +133,22 @@ a.logo:hover {
     padding: 1em;
 }
 
+.profile-content-main h3 {
+    font-size: 1em;
+    font-weight: 600;
+}
+
 .profile-content-sidebar {
     padding: 1em;
     background-color: var(--sidebar-bkgd-color);
     max-width: 250px;
     border-left: 1px solid var(--black);
+}
+
+.profile-content-sidebar h2 {
+    color: var(--brand-green);
+    font-size: 1em;
+    font-weight: 500;
 }
 
 .profile-header {
