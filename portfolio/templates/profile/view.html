@@ -55,7 +55,7 @@
                         <div class="project-header">
                             <h3>{{ p.title }}</h3>
                             <div>
-                                <a href="#">Edit</a>
+                                <a href="{{ url_for('project.edit', proj_id=p.proj_id) }}">Edit</a>
                                 <a href="#">Delete</a>
                             </div>
                         </div>

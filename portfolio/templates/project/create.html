@@ -1,24 +1,27 @@
 {% extends "base.html" %}
 
-{% block title %}Create Project{% endblock %}
+{% block title %}{{ 'Edit Project' if project else 'Create Project' }}{% endblock %}
 
 {% block content %}
     <div class="content-margin">
-        <h1>Add Project</h1>
+        <h1>{{ 'Edit Project' if project else 'Add Project' }}</h1>
 
-        <form class="form-flex" action="{{ url_for('project.create') }}" method="POST">
+        <form class="form-flex" method="POST"
+              action="{{ url_for('project.edit', proj_id=project.proj_id) if project else url_for('project.create') }}">
             <div>
                 <label class="form-label" for="title">Title</label>
-                <input class="form-field" type="text" name="title" placeholder="Add a title" required/> </br>
+                <input class="form-field" type="text" id="title" name="title" placeholder="Add a title"
+                       value="{{ project.title if project else '' }}" required/> <br>
+
                 <label class="form-label" for="description">Description</label>
-                <textarea class="form-field" type="description" name="description" placeholder="Add a description" required>
-                </textarea></br>
-                <label class="form-label" for="team">Additional Team Members</label>
+                <textarea class="form-field" id="description" name="description" placeholder="Add a description" required>{{ project.descr if project else '' }}</textarea><br>
+
+                <label class="form-label" for="team-select">Additional Team Members</label>
                 <select class="form-field form-select" id="team-select" name="team" multiple onchange="showRadioButtons(this)">
                     {% if all_people %}
                         {% for p in all_people %}
                             {% if p.account_id != current_user_id %}
-                                <option value="{{ p.id }}">
+                                <option value="{{ p.id }}" {{ 'selected' if p.id in member_ids }}>
                                     {{ p.fname }} {{ p.lname }}
                                 </option>
                             {% endif %}
@@ -27,6 +30,7 @@
                         <option value="" disabled>No people available</option>
                     {% endif %}
                 </select>
+
                 <fieldset class="form-fieldset">
                     <legend class="form-label">Choose a team lead</legend>
                     <div id="team-radios"></div>
@@ -44,22 +48,29 @@
         const teamRadioBtns = document.querySelector('#team-radios');
         const allPeople = {{ all_people | tojson }};
         const currUserId = {{ current_user_id | tojson }};
+        const leadId = {{ lead_id | tojson }};   // null when creating
 
-        function showRadioButtons(s){
+        function showRadioButtons(s) {
+            // keep whichever lead was chosen before the team changed
+            const prev = teamRadioBtns.querySelector('input:checked');
+            const wanted = prev ? Number(prev.value) : leadId;
             teamRadioBtns.replaceChildren();
-            const memberIds = new Set(Array.from(s.selectedOptions).map(option => Number(option.value)));
-            let potentialLeads = allPeople.filter(p => memberIds.has(p.id));
-            const currUser = allPeople.filter(p => p.account_id === currUserId);
-            potentialLeads = [...currUser, ...potentialLeads];
 
-            for(let p of potentialLeads){
+            const memberIds = new Set(Array.from(s.selectedOptions).map(o => Number(o.value)));
+            const currUser = allPeople.filter(p => p.account_id === currUserId);
+            const potentialLeads = [...currUser, ...allPeople.filter(p => memberIds.has(p.id))];
+
+            // fall back to the current user if the chosen lead was removed
+            const checkedId = potentialLeads.some(p => p.id === wanted) ? wanted : currUser[0]?.id;
+
+            for (const p of potentialLeads) {
                 const container = document.createElement('div');
                 const radio = document.createElement('input');
                 radio.type = 'radio';
                 radio.id = `lead-${p.id}`;
                 radio.name = 'lead_id';
                 radio.value = p.id;
-                radio.checked = p.account_id === currUserId;
+                radio.checked = p.id === checkedId;
 
                 const label = document.createElement('label');
                 label.htmlFor = radio.id;
@@ -70,8 +81,7 @@
                 teamRadioBtns.appendChild(container);
             }
         }
-        document.addEventListener("DOMContentLoaded", () => {
-            showRadioButtons(teamSelect);
-        });
+
+        document.addEventListener('DOMContentLoaded', () => showRadioButtons(teamSelect));
     </script>
 {% endblock %}

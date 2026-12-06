@@ -72,3 +72,52 @@ def create():
         cursor.close()
 
     return redirect(url_for('profile.me'))
+
+
+@bp.route('/<int:proj_id>/edit', methods=['GET', 'POST'])
+@login_required
+def edit(proj_id):
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        all_people, me = _load_people(cursor)
+
+        cursor.execute('SELECT proj_id, title, descr FROM project WHERE proj_id = %s', (proj_id,))
+        project = cursor.fetchone()
+        if project is None:
+            abort(404)
+
+        cursor.execute('SELECT member_id, is_lead FROM project_member WHERE proj_id = %s', (proj_id,))
+        members = cursor.fetchall()
+        member_ids = {m['member_id'] for m in members}
+        if me['person_id'] not in member_ids:
+            abort(403)   # only team members can edit
+        lead_id = next((m['member_id'] for m in members if m['is_lead']), None)
+
+        if request.method == 'GET':
+            return render_template('project/create.html',
+                                   project=project, member_ids=member_ids, lead_id=lead_id,
+                                   current_user_id=me['account_id'], all_people=all_people)
+
+        cursor.execute(
+            'UPDATE project SET title = %s, descr = %s WHERE proj_id = %s',
+            (request.form['title'], request.form['description'], proj_id)
+        )
+
+        # replace the team: clear people's links, keep organizations' links
+        cursor.execute('DELETE FROM project_member WHERE proj_id = %s', (proj_id,))
+        cursor.execute('''
+            DELETE FROM profile_project
+            WHERE proj_id = %s
+              AND prof_id IN (SELECT prof_id FROM person WHERE prof_id IS NOT NULL)
+        ''', (proj_id,))
+        _save_team(cursor, proj_id, me['person_id'])
+
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
+
+    return redirect(url_for('profile.me'))
