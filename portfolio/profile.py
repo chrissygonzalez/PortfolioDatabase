@@ -250,6 +250,42 @@ def view(prof_id):
         if profile is None:
             abort(404)
 
+        # follower count and following status
+        follower_count = 0
+        is_following = False
+
+        if profile['prof_type'] == 'person':
+            cursor.execute(
+                '''
+                SELECT COUNT(*) AS follower_count
+                FROM following
+                WHERE follows_person_id = %s
+                ''',
+                (profile['person_id'],)
+            )
+            follower_count = cursor.fetchone()['follower_count']
+
+            if owner is not None and owner['account_type'] == 'person':
+                cursor.execute(
+                    '''
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM following
+                        WHERE person_id = %s
+                        AND follows_person_id = %s
+                    ) AS is_following
+                    ''',
+                    (owner['owner_id'], profile['person_id'])
+                )
+                is_following = cursor.fetchone()['is_following']
+
+        can_follow = (
+            owner is not None
+            and owner['account_type'] == 'person'
+            and profile['prof_type'] == 'person'
+            and not is_my_profile
+        )
+
         # tags
         cursor.execute(
             '''
@@ -341,11 +377,13 @@ def view(prof_id):
         )
         projects = cursor.fetchall()
 
-        # membership / or member of 
+        
+        # membership / or member of
         cursor.execute(
             '''
-            SELECT organization.title as name, organization.prof_id,
-                string_agg(membership.role, ', ' order by membership.role) as roles
+            -- Organizations a person is formally a member of
+            SELECT organization.title AS name, organization.prof_id,
+                string_agg(membership.role, ', ' ORDER BY membership.role) AS roles
             FROM person
             JOIN membership ON membership.person_id = person.id
             JOIN organization ON organization.org_id = membership.org_id
@@ -354,27 +392,116 @@ def view(prof_id):
 
             UNION ALL
 
-            SELECT person.fname || ' ' || person.lname as name, person.prof_id,
-                string_agg(membership.role, ', ' order by membership.role) as roles
+            -- People who are formal members of an organization
+            SELECT person.fname || ' ' || person.lname AS name, person.prof_id,
+                string_agg(membership.role, ', ' ORDER BY membership.role) AS roles
             FROM organization
-            JOIN membership on membership.org_id = organization.org_id
-            JOIN person on person.id = membership.person_id
+            JOIN membership ON membership.org_id = organization.org_id
+            JOIN person ON person.id = membership.person_id
             WHERE organization.prof_id = %s
             GROUP BY person.id, person.fname, person.lname, person.prof_id
+
             ORDER BY name
-            ''', 
-            (prof_id, prof_id,)
+            ''',
+            (prof_id, prof_id)
         )
         membership = cursor.fetchall()
 
-        # to decide on following later
+        return render_template(
+            'profile/view.html',
+            is_my_profile=is_my_profile,
+            profile=profile,
+            tags=tags,
+            contacts=contacts,
+            addresses=addresses,
+            projects=projects,
+            membership=membership,
+            follower_count=follower_count,
+            is_following=is_following,
+            can_follow=can_follow
+        )
+    
+    finally:
+        cursor.close()
 
-        return render_template('profile/view.html', 
-            is_my_profile=is_my_profile, profile=profile, tags=tags, contacts=contacts, addresses=addresses, projects=projects, membership=membership)
+
+# Follow / unfollow another person
+@bp.route('/follow/<int:prof_id>', methods=['POST'])
+@login_required
+def follow(prof_id):
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        owner = get_owner(cursor)
+
+        # Only person accounts can follow
+        if owner is None or owner['account_type'] != 'person':
+            abort(403)
+
+        # Find the person being followed
+        cursor.execute(
+            '''
+            SELECT person.id AS person_id
+            FROM profile
+            JOIN person ON person.prof_id = profile.prof_id
+            WHERE profile.prof_id = %s
+            ''',
+            (prof_id,)
+        )
+        target = cursor.fetchone()
+
+        if target is None:
+            abort(404)
+
+        # Prevent following yourself
+        if owner['prof_id'] == prof_id:
+            abort(400)
+
+        # Check whether already following
+        cursor.execute(
+            '''
+            SELECT EXISTS (
+                SELECT 1
+                FROM following
+                WHERE person_id = %s
+                AND follows_person_id = %s
+            ) AS is_following
+            ''',
+            (owner['owner_id'], target['person_id'])
+        )
+
+        is_following = cursor.fetchone()['is_following']
+
+        if is_following:
+            cursor.execute(
+                '''
+                DELETE FROM following
+                WHERE person_id = %s
+                AND follows_person_id = %s
+                ''',
+                (owner['owner_id'], target['person_id'])
+            )
+        else:
+            cursor.execute(
+                '''
+                INSERT INTO following (person_id, follows_person_id)
+                VALUES (%s, %s)
+                ON CONFLICT DO NOTHING
+                ''',
+                (owner['owner_id'], target['person_id'])
+            )
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
 
     finally:
         cursor.close()
 
+    return redirect(url_for('profile.view', prof_id=prof_id))
 
 # all profiles
 @bp.route('/profiles', methods=['GET'])
