@@ -363,6 +363,7 @@ def view(prof_id):
                                'id', person.id,
                                'fname', person.fname,
                                'lname', person.lname,
+                               'prof_id', person.prof_id,
                                'is_lead', project_member.is_lead
                            )
                            ORDER BY project_member.is_lead DESC, person.lname

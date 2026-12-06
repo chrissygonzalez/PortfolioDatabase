@@ -43,7 +43,6 @@
 
         {# ---------- projects ---------- #}
         {% if profile.prof_type == 'person'%}
-        <!-- TODO: don't let organizations create projects, but then they won't have any, so don't show this section for orgs? -->
         <section>
             <div class="project-header">
                 <h2>Projects</h2>
@@ -61,7 +60,7 @@
                         {% if p.descr %}<p>{{ p.descr }}</p>{% endif %}
                         <ul>
                             {% for m in p.members %}
-                                <li>{{ m.fname }} {{ m.lname }}{% if m.is_lead %} (lead){% endif %}</li>
+                                <li><a href="{{ url_for('profile.view', prof_id=m.prof_id) }}">{{ m.fname }} {{ m.lname }}{% if m.is_lead %} (lead){% endif %}</a></li>
                             {% endfor %}
                         </ul>
                     </article>

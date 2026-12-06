@@ -1,5 +1,6 @@
 :root {
     --black: #000;
+    --gray: #666;
     --body-bkgd-color: #fff;
     --header-bkgd-color: #d8f0e8;
     --sidebar-bkgd-color: #e9f7f2;
@@ -83,6 +84,17 @@ a.logo:hover {
     align-items: center;
 }
 
+.person, .organization {
+    margin-bottom: 0;
+    margin-left: 0.5em;
+}
+
+.profile-type {
+    font-style: italic;
+    color: var(--gray);
+    margin-top: 0.5em;
+}
+
 .person::before {
   content: "";
   display: inline-block;
@@ -91,6 +103,7 @@ a.logo:hover {
   background-image: url("../images/account_circle_24dp.svg");
   background-size: contain;
   background-repeat: no-repeat;
+  margin-right: 0.25em;
 }
 
 .organization::before {
@@ -120,14 +133,8 @@ a.logo:hover {
     margin: 0;
 }
 
-/* .profile-list {
-    list-style-type: none;
-    padding-inline-start: 0;
-} */
-
 .profile-link {
     margin: 5px 0;
-    /* border-top: 1px solid var(--shadow); */
 }
 
 /* PROJECT STYLES */
