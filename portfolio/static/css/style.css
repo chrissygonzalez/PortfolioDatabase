@@ -184,11 +184,6 @@ a.logo:hover {
     margin-top: 10px;
 }
 
-#team-radios {
-    /* display: flex;
-    flex-direction: column; */
-}
-
 .project-header {
     display: flex;
     flex-direction: row;

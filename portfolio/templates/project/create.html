@@ -41,6 +41,12 @@
                 <input class="link-button primary" type="submit" value="Save"/>
             </div>
         </form>
+        {% if project %}
+            <form method="POST" action="{{ url_for('project.delete', proj_id=project.proj_id) }}"
+                  onsubmit="return confirm('Delete this project? This cannot be undone.');">
+                <button class="link-button" type="submit">Delete project</button>
+            </form>
+        {% endif %}
     </div>
 
     <script>

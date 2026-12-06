@@ -56,7 +56,6 @@
                             <h3>{{ p.title }}</h3>
                             <div>
                                 <a href="{{ url_for('project.edit', proj_id=p.proj_id) }}">Edit</a>
-                                <a href="#">Delete</a>
                             </div>
                         </div>
                         {% if p.descr %}<p>{{ p.descr }}</p>{% endif %}
