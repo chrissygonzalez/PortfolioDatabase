@@ -121,3 +121,23 @@ def edit(proj_id):
         cursor.close()
 
     return redirect(url_for('profile.me'))
+
+
+@bp.route('/<int:proj_id>/delete', methods=['POST'])
+@login_required
+def delete(proj_id):
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        # child rows first, because they reference project
+        cursor.execute('DELETE FROM project_member  WHERE proj_id = %s', (proj_id,))
+        cursor.execute('DELETE FROM profile_project WHERE proj_id = %s', (proj_id,))
+        cursor.execute('DELETE FROM project         WHERE proj_id = %s', (proj_id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
+
+    return redirect(url_for('profile.me'))
