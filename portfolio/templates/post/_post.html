@@ -17,7 +17,8 @@
     {% if my_person_id and post.person_id == my_person_id %}
         <div class="form-buttons">
             <a class="link-button" href="{{ url_for('post.edit', post_id=post.post_id) }}">Edit</a>
-            <form method="POST" action="{{ url_for('post.delete', post_id=post.post_id) }}">
+            <form method="POST" action="{{ url_for('post.delete', post_id=post.post_id) }}"
+                onsubmit="return confirm('Delete this post? This can\'t be undone.');">
                 <button class="link-button" type="submit">Delete</button>
             </form>
         </div>
