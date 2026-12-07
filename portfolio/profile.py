@@ -229,6 +229,7 @@ def view(prof_id):
     try:
         owner = get_owner(cursor)
         is_my_profile = owner is not None and owner['prof_id'] == prof_id
+        my_person_id = owner['owner_id'] if owner and owner['account_type'] == 'person' else None
 
         # header
         cursor.execute(
@@ -422,7 +423,8 @@ def view(prof_id):
             follower_count=follower_count,
             is_following=is_following,
             can_follow=can_follow,
-            posts=posts
+            posts=posts,
+            my_person_id=my_person_id
         )
     
     finally:

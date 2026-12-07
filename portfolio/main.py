@@ -60,17 +60,21 @@ def home():
 @bp.route('/feed')
 @login_required
 def feed():
-    username = session['username']
 
     try:
         conn = get_db()
         cursor = conn.cursor(cursor_factory=RealDictCursor)
         owner = get_owner(cursor)
-        can_post=True
 
+        # orgs can't post or follow, so they have no feed
         if owner is None or owner['account_type'] != 'person':
-            posts=[]
-            can_post=False
+            posts, can_post, my_person_id = [], False, None
+        else:
+            can_post = True
+            my_person_id = owner['owner_id']
+            cursor.execute("SELECT follows_person_id FROM following WHERE person_id = %s", (my_person_id,))
+            person_ids = [my_person_id] + [row['follows_person_id'] for row in cursor.fetchall()]
+            posts = get_posts(cursor, person_ids)
         
         cursor.execute("SELECT follows_person_id FROM following WHERE person_id = %s", (owner['owner_id'],))
         person_ids = [owner['owner_id']] + [row['follows_person_id'] for row in cursor.fetchall()]
@@ -79,5 +83,9 @@ def feed():
     finally:
         cursor.close()
     
-    return render_template('main/feed.html', posts=posts, can_post=can_post)
+    return render_template(
+        'main/feed.html', 
+        posts=posts, 
+        can_post=can_post, 
+        my_person_id=my_person_id)
 
