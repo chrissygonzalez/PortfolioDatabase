@@ -25,4 +25,7 @@ def get_posts(cursor, person_ids):
     )
     return cursor.fetchall()
 
-
+@bp.route('/create', methods=['POST'])
+@login_required
+def create():
+    return redirect(url_for('main.feed'))

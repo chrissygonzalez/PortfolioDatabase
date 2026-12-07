@@ -2,7 +2,27 @@
 {% block title %}Feed{% endblock %}
 {% block content %}
     <h1>Feed</h1>
-    {# create-post form goes here in step 3, only if can_post #}
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p class="{{ category }}">{{ message }}</p>
+    {% endfor %}
+
+    {% if can_post %}
+        <form class="form-flex" action="{{ url_for('post.create') }}" method="POST">
+            <label class="form-label" for="post-text">New post</label>
+            <textarea class="form-field" id="post-text" name="text" rows="3"
+                      placeholder="What are you working on?" required></textarea>
+
+            <label class="form-label" for="post-media">Photo link (optional)</label>
+            <input class="form-field" type="url" id="post-media" name="media"
+                   placeholder="https://...">
+
+            <div class="form-buttons">
+                <button class="link-button primary" type="submit">Post</button>
+            </div>
+        </form>
+    {% endif %}
+
     {% for post in posts %}
         {% include 'post/_post.html' %}
     {% else %}
