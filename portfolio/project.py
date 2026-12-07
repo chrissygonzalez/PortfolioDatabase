@@ -6,11 +6,9 @@ from .db import get_db
 
 bp = Blueprint('project', __name__)
 
-def _load_people(cursor):
-    """All people for the team picker, plus the logged-in person's ids."""
-    cursor.execute('SELECT fname, lname, account_id, id FROM person ORDER BY lname, fname')
-    all_people = cursor.fetchall()
 
+def _current_person(cursor):
+    """The logged-in account's ids. Organizations get a 403: only people can be project members."""
     cursor.execute('''
         SELECT account.account_id, person.id AS person_id
         FROM account
@@ -19,15 +17,39 @@ def _load_people(cursor):
     ''', (session['username'],))
     me = cursor.fetchone()
     if me is None:
-        abort(403)   # organizations can't be project members
-    return all_people, me
+        abort(403)
+    return me
+
+
+def _load_people(cursor):
+    """All people for the team picker, plus the logged-in person's ids."""
+    cursor.execute('SELECT fname, lname, account_id, id FROM person ORDER BY lname, fname')
+    all_people = cursor.fetchall()
+    return all_people, _current_person(cursor)
+
+
+def _require_member(cursor, proj_id, person_id):
+    """404 if the project doesn't exist, 403 if person_id isn't on its team.
+    Returns the project's member rows."""
+    cursor.execute('SELECT 1 FROM project WHERE proj_id = %s', (proj_id,))
+    if cursor.fetchone() is None:
+        abort(404)
+
+    cursor.execute('SELECT member_id, is_lead FROM project_member WHERE proj_id = %s', (proj_id,))
+    members = cursor.fetchall()
+    if person_id not in {m['member_id'] for m in members}:
+        abort(403)
+    return members
 
 
 def _save_team(cursor, proj_id, curr_person_id):
     """Insert project_member and profile_project rows from the submitted form."""
-    team = {int(x) for x in request.form.getlist('team')}
+    try:
+        team = {int(x) for x in request.form.getlist('team')}
+        team_lead = int(request.form.get('lead_id', curr_person_id))
+    except ValueError:
+        abort(400)   # a hand-edited form sent something that isn't a number
     team.add(curr_person_id)
-    team_lead = int(request.form.get('lead_id', curr_person_id))
     if team_lead not in team:
         team_lead = curr_person_id
 
@@ -44,6 +66,7 @@ def _save_team(cursor, proj_id, curr_person_id):
         WHERE id = ANY(%s) AND prof_id IS NOT NULL
         ON CONFLICT DO NOTHING
     ''', (proj_id, list(team)))
+
 
 @bp.route('/create', methods=['GET', 'POST'])
 @login_required
@@ -77,21 +100,16 @@ def create():
 @bp.route('/<int:proj_id>/edit', methods=['GET', 'POST'])
 @login_required
 def edit(proj_id):
+    """Any member of the project's team can edit it."""
     conn = get_db()
     cursor = conn.cursor(cursor_factory=RealDictCursor)
     try:
         all_people, me = _load_people(cursor)
+        members = _require_member(cursor, proj_id, me['person_id'])
 
         cursor.execute('SELECT proj_id, title, descr FROM project WHERE proj_id = %s', (proj_id,))
         project = cursor.fetchone()
-        if project is None:
-            abort(404)
-
-        cursor.execute('SELECT member_id, is_lead FROM project_member WHERE proj_id = %s', (proj_id,))
-        members = cursor.fetchall()
         member_ids = {m['member_id'] for m in members}
-        if me['person_id'] not in member_ids:
-            abort(403)   # only team members can edit
         lead_id = next((m['member_id'] for m in members if m['is_lead']), None)
 
         if request.method == 'GET':
@@ -126,9 +144,13 @@ def edit(proj_id):
 @bp.route('/<int:proj_id>/delete', methods=['POST'])
 @login_required
 def delete(proj_id):
+    """Any member of the project's team can delete it."""
     conn = get_db()
     cursor = conn.cursor(cursor_factory=RealDictCursor)
     try:
+        me = _current_person(cursor)
+        _require_member(cursor, proj_id, me['person_id'])
+
         # child rows first, because they reference project
         cursor.execute('DELETE FROM project_member  WHERE proj_id = %s', (proj_id,))
         cursor.execute('DELETE FROM profile_project WHERE proj_id = %s', (proj_id,))

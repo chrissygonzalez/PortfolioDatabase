@@ -412,9 +412,16 @@ def view(prof_id):
         )
         membership = cursor.fetchall()
 
+        my_person_id = (
+            owner['owner_id']
+            if owner is not None and owner['account_type'] == 'person'
+            else None
+        )
+
         return render_template(
             'profile/view.html',
             is_my_profile=is_my_profile,
+            my_person_id=my_person_id,
             profile=profile,
             tags=tags,
             contacts=contacts,

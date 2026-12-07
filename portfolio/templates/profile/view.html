@@ -54,13 +54,22 @@
                         <div class="project-header">
                             <h3>{{ p.title }}</h3>
                             <div>
-                                <a href="{{ url_for('project.edit', proj_id=p.proj_id) }}">Edit</a>
+                                {% if is_my_profile and my_person_id in p.members | map(attribute='id') | list %}
+                                    <a href="{{ url_for('project.edit', proj_id=p.proj_id) }}">Edit</a>
+                                {% endif %}
                             </div>
                         </div>
                         {% if p.descr %}<p>{{ p.descr }}</p>{% endif %}
                         <ul>
                             {% for m in p.members %}
-                                <li><a href="{{ url_for('profile.view', prof_id=m.prof_id) }}">{{ m.fname }} {{ m.lname }}{% if m.is_lead %} (lead){% endif %}</a></li>
+                                {% if m.prof_id %}
+                                    <li>
+                                        <a href="{{ url_for('profile.view', prof_id=m.prof_id) }}">{{ m.fname }} {{ m.lname }}</a>
+                                        {% if m.is_lead %} (lead){% endif %}
+                                    </li>
+                                {% else %}
+                                    {{ m.fname }} {{ m.lname }}
+                                {% endif %}
                             {% endfor %}
                         </ul>
                     </article>
