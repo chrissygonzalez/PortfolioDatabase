@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Feed{% endblock %}
+{% block content %}
+    <h1>Feed</h1>
+    {# create-post form goes here in step 3, only if can_post #}
+    {% for post in posts %}
+        {% include 'post/_post.html' %}
+    {% else %}
+        <p>{{ 'Follow people to see their posts here.' if can_post else "Organizations don't have a feed yet." }}</p>
+    {% endfor %}
+{% endblock %}
