@@ -54,3 +54,9 @@ def home():
     cursor.close()
 
     return render_template('main/home.html', username=username, account_type=account_type, data=data)
+
+@bp.route('/feed')
+@login_required
+def feed():
+
+    return None
