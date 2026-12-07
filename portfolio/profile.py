@@ -4,6 +4,7 @@ from psycopg2.extras import RealDictCursor
 
 from .auth import login_required
 from .db import get_db
+from .post import get_posts
 
 bp = Blueprint('profile', __name__)
 
@@ -228,6 +229,7 @@ def view(prof_id):
     try:
         owner = get_owner(cursor)
         is_my_profile = owner is not None and owner['prof_id'] == prof_id
+        my_person_id = owner['owner_id'] if owner and owner['account_type'] == 'person' else None
 
         # header
         cursor.execute(
@@ -249,6 +251,8 @@ def view(prof_id):
         profile = cursor.fetchone()
         if profile is None:
             abort(404)
+
+        posts = get_posts(cursor, [profile['person_id']]) if profile['person_id'] else []
 
         # follower count and following status
         follower_count = 0
@@ -418,7 +422,9 @@ def view(prof_id):
             membership=membership,
             follower_count=follower_count,
             is_following=is_following,
-            can_follow=can_follow
+            can_follow=can_follow,
+            posts=posts,
+            my_person_id=my_person_id
         )
     
     finally:

@@ -1,0 +1,29 @@
+{# this partial shows one post #}
+
+<article class="post">
+    <header>
+        {% if post.prof_id %}<a href="{{ url_for('profile.view', prof_id=post.prof_id) }}">{{ post.fname }} {{ post.lname }}</a>
+        {% else %}{{ post.fname }} {{ post.lname }}{% endif %}
+        {% if post.datetime %} · {{ post.datetime.strftime('%b %-d, %-I:%M %p') }}{% endif %}
+    </header>
+    <p>{{ post.text }}</p>
+    <button class="link-button" type="button" disabled title="Comments coming soon">Comment</button>
+    {# just a stub for now #}
+    
+    {% if post.media %}
+        <ul>
+            {% for m in post.media %}
+                <li><a href="{{ m }}">{{ m }}</a></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if my_person_id and post.person_id == my_person_id %}
+        <div class="form-buttons">
+            <a class="link-button" href="{{ url_for('post.edit', post_id=post.post_id) }}">Edit</a>
+            <form method="POST" action="{{ url_for('post.delete', post_id=post.post_id) }}"
+                onsubmit="return confirm('Delete this post? This can\'t be undone.');">
+                <button class="link-button" type="submit">Delete</button>
+            </form>
+        </div>
+    {% endif %}
+</article>

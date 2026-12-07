@@ -3,6 +3,8 @@ from psycopg2.extras import RealDictCursor
 
 from .auth import login_required
 from .db import get_db
+from .profile import get_owner
+from .post import get_posts
 
 bp = Blueprint('main', __name__)
 
@@ -54,3 +56,32 @@ def home():
     cursor.close()
 
     return render_template('main/home.html', username=username, account_type=account_type, data=data)
+
+@bp.route('/feed')
+@login_required
+def feed():
+
+    try:
+        conn = get_db()
+        cursor = conn.cursor(cursor_factory=RealDictCursor)
+        owner = get_owner(cursor)
+
+        # orgs can't post or follow, so they have no feed
+        if owner is None or owner['account_type'] != 'person':
+            posts, can_post, my_person_id = [], False, None
+        else:
+            can_post = True
+            my_person_id = owner['owner_id']
+            cursor.execute("SELECT follows_person_id FROM following WHERE person_id = %s", (my_person_id,))
+            person_ids = [my_person_id] + [row['follows_person_id'] for row in cursor.fetchall()]
+            posts = get_posts(cursor, person_ids)
+
+    finally:
+        cursor.close()
+    
+    return render_template(
+        'main/feed.html', 
+        posts=posts, 
+        can_post=can_post, 
+        my_person_id=my_person_id)
+

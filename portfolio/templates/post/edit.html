@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Edit Post{% endblock %}
+{% block content %}
+    <h1>Edit Post</h1>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p class="{{ category }}">{{ message }}</p>
+    {% endfor %}
+
+    <form class="form-flex" action="{{ url_for('post.edit', post_id=post.post_id) }}" method="POST">
+        <label class="form-label" for="post-text">Text</label>
+        <textarea class="form-field" id="post-text" name="text" rows="3" required>{{ post.text }}</textarea>
+
+        <label class="form-label" for="post-media">Photo link (optional)</label>
+        <input class="form-field" type="url" id="post-media" name="media" value="{{ media }}" placeholder="https://...">
+
+        <div class="form-buttons">
+            <a class="link-button" href="{{ url_for('main.feed') }}">Cancel</a>
+            <button class="link-button primary" type="submit">Save</button>
+        </div>
+    </form>
+{% endblock %}
