@@ -75,10 +75,6 @@ def feed():
             cursor.execute("SELECT follows_person_id FROM following WHERE person_id = %s", (my_person_id,))
             person_ids = [my_person_id] + [row['follows_person_id'] for row in cursor.fetchall()]
             posts = get_posts(cursor, person_ids)
-        
-        cursor.execute("SELECT follows_person_id FROM following WHERE person_id = %s", (owner['owner_id'],))
-        person_ids = [owner['owner_id']] + [row['follows_person_id'] for row in cursor.fetchall()]
-        posts = get_posts(cursor, person_ids)
 
     finally:
         cursor.close()
