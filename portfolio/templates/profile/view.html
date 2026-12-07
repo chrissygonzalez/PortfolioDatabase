@@ -63,6 +63,17 @@
             {% endif %}
         </section>
     </div>
+
+    {# ---------- posts ---------- #}
+    <section>
+        <h2>Posts</h2>
+        {% for post in posts %}
+            {% include 'post/_post.html' %}
+        {% else %}
+            <p>No posts yet.</p>
+        {% endfor %}
+    </section>
+
     <div class="profile-content-sidebar">
         {# ---------- contact info ---------- #}
         <section>

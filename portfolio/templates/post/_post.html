@@ -1,0 +1,17 @@
+{# this partial shows one post #}
+
+<article class="post">
+    <header>
+        {% if post.prof_id %}<a href="{{ url_for('profile.view', prof_id=post.prof_id) }}">{{ post.fname }} {{ post.lname }}</a>
+        {% else %}…name…{% endif %}
+        {% if post.datetime %} · {{ post.datetime.strftime('%b %-d, %-I:%M %p') }}{% endif %}
+    </header>
+    <p>{{ post.text }}</p>
+    {% if post.media %}
+        <ul>
+            {% for m in post.media %}
+                <li><a href="{{ m }}">{{ m }}</a></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</article>
