@@ -7,9 +7,7 @@
         {% if post.datetime %} · {{ post.datetime.strftime('%b %-d, %-I:%M %p') }}{% endif %}
     </header>
     <p>{{ post.text }}</p>
-    <button class="link-button" type="button" disabled title="Comments coming soon">Comment</button>
-    {# just a stub for now #}
-    
+
     {% if post.media %}
         <ul>
             {% for m in post.media %}
@@ -25,5 +23,37 @@
                 <button class="link-button" type="submit">Delete</button>
             </form>
         </div>
+    {% endif %}
+
+    {% if post.comments or my_person_id %}
+        <section class="comments">
+            {% for c in post.comments %}
+                <div class="comment">
+                    <header>
+                        {% if c.prof_id %}<a href="{{ url_for('profile.view', prof_id=c.prof_id) }}">{{ c.fname }} {{ c.lname }}</a>
+                        {% else %}{{ c.fname }} {{ c.lname }}{% endif %}
+                        {% if c.datetime %} · {{ c.datetime.strftime('%b %-d, %-I:%M %p') }}{% endif %}
+                    </header>
+                    <p>{{ c.text }}</p>
+                    {% if my_person_id and c.responder_id == my_person_id %}
+                        <form method="POST"
+                            action="{{ url_for('post.delete_comment', post_id=c.post_id, comment_id=c.comment_id) }}"
+                            onsubmit="return confirm('Delete this comment?');">
+                            <button class="link-button" type="submit">Delete</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            {# only people can comment, so orgs and logged-out viewers just read #}
+            {% if my_person_id %}
+                <form class="comment-form" method="POST"
+                    action="{{ url_for('post.comment', post_id=post.post_id) }}">
+                    <input class="form-field" type="text" name="text"
+                        placeholder="Write a comment..." aria-label="Comment" required>
+                    <button class="link-button" type="submit">Comment</button>
+                </form>
+            {% endif %}
+        </section>
     {% endif %}
 </article>
