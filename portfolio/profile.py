@@ -400,6 +400,7 @@ def all_profiles():
                 %s = ''
                 OR person.fname ILIKE %s
                 OR person.lname ILIKE %s
+                OR (person.fname || ' ' || person.lname) ILIKE %s
             )
             AND (
                 %s = ''
@@ -416,7 +417,10 @@ def all_profiles():
                 )
             );
         ''', (
-            name, f'%{name}%', f'%{name}%',
+            name,
+            f'%{name}%',
+            f'%{name}%',
+            f'%{name}%',
             city, f'%{city}%',
             tag, f'%{tag}%'
         ))
