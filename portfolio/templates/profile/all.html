@@ -4,6 +4,39 @@
 
 {% block content %}
 <h1>All Profiles</h1>
+
+<form method="GET" action="{{ url_for('profile.all_profiles') }}">
+    <label for="name">Name</label>
+    <input
+        type="text"
+        id="name"
+        name="name"
+        placeholder="Search by name"
+        value="{{ name }}"
+    >
+
+    <label for="city">City</label>
+    <input
+        type="text"
+        id="city"
+        name="city"
+        placeholder="Search by city"
+        value="{{ city }}"
+    >
+
+    <label for="tag">Tag</label>
+    <input
+        type="text"
+        id="tag"
+        name="tag"
+        placeholder="Search by tag"
+        value="{{ tag }}"
+    >
+
+    <button type="submit">Filter</button>
+    <a href="{{ url_for('profile.all_profiles') }}">Clear filters</a>
+</form>
+
 <h2>People</h2>
 <ul class="profile-list">
 {% for p in people %}

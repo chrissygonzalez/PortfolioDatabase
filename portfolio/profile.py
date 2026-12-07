@@ -507,7 +507,11 @@ def follow(prof_id):
 @bp.route('/profiles', methods=['GET'])
 @login_required
 def all_profiles():
+    name = request.args.get('name', '').strip()
+    city = request.args.get('city', '').strip()
+    tag = request.args.get('tag', '').strip()
     # username = session['username']
+
     conn = get_db()
     cursor = conn.cursor(cursor_factory=RealDictCursor)
     try:
@@ -518,8 +522,35 @@ def all_profiles():
                 ON person.id = person_address.person_id
             LEFT JOIN profile
                 ON profile.prof_id = person.prof_id
-            WHERE profile.prof_id IS NOT NULL;
-         ''')
+            WHERE profile.prof_id IS NOT NULL
+            AND (
+                %s = ''
+                OR person.fname ILIKE %s
+                OR person.lname ILIKE %s
+                OR (person.fname || ' ' || person.lname) ILIKE %s
+            )
+            AND (
+                %s = ''
+                OR person_address.city ILIKE %s
+            )
+            AND (
+                %s = ''
+                OR EXISTS (
+                    SELECT 1
+                    FROM profile_tag
+                    JOIN tag ON tag.tag_id = profile_tag.tag_id
+                    WHERE profile_tag.prof_id = profile.prof_id
+                    AND tag.content ILIKE %s
+                )
+            );
+        ''', (
+            name,
+            f'%{name}%',
+            f'%{name}%',
+            f'%{name}%',
+            city, f'%{city}%',
+            tag, f'%{tag}%'
+        ))
         people_with_profiles = cursor.fetchall()
         #print(people_with_profiles)
 
@@ -530,11 +561,40 @@ def all_profiles():
                 ON organization.org_id = org_address.org_id
             LEFT JOIN profile
                 ON profile.prof_id = organization.prof_id
-            WHERE profile.prof_id IS NOT NULL;''')
+            WHERE profile.prof_id IS NOT NULL
+            AND (
+                %s = ''
+                OR organization.title ILIKE %s
+            )
+            AND (
+                %s = ''
+                OR org_address.city ILIKE %s
+            )
+            AND (
+                %s = ''
+                OR EXISTS (
+                    SELECT 1
+                    FROM profile_tag
+                    JOIN tag ON tag.tag_id = profile_tag.tag_id
+                    WHERE profile_tag.prof_id = profile.prof_id
+                    AND tag.content ILIKE %s
+                )
+            );''', (
+            name, f'%{name}%',
+            city, f'%{city}%',
+            tag, f'%{tag}%'
+        ))
         orgs_with_profiles = cursor.fetchall()
         #print(orgs_with_profiles)
 
-        return render_template('profile/all.html', people=people_with_profiles, orgs=orgs_with_profiles)
+        return render_template(
+            'profile/all.html',
+            people=people_with_profiles,
+            orgs=orgs_with_profiles,
+            name=name,
+            city=city,
+            tag=tag
+        )
 
     except Exception:
         conn.rollback()
