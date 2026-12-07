@@ -3,5 +3,11 @@
 {% block title %}Portfolio App{% endblock %}
 
 {% block content %}
-	Cool landing page goes here
+	<div class="landing">
+		<div><img src="{{ url_for('static', filename='images/avatars.svg') }}" /></div>
+		<div class="landing-text">
+			<h1>Every project has a story. Share yours.</h1>
+			<h2>Create a profile, showcase your projects, and connect with the people and organizations behind them</h2>
+		</div>
+	</div>
 {% endblock %}

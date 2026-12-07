@@ -3,14 +3,15 @@
 {% block title %}Login{% endblock %}
 
 {% block content %}
-<form action="{{ url_for('auth.login') }}" method="POST">
-	<input type="text" name = "username" placeholder="username" required/> </br>
-	<input type="password" name = "password" placeholder="password" required/></br>
-	<input type="submit" value = Login />
-	{% if error %}
-		<p class="error"><strong>Error:</strong> {{error}}</p>
-	{% endif %}
-</form>
-
-<a href="{{ url_for('main.index') }}">Go back</a>
+<div class="auth-page">
+	<h1>Login to your account</h1>
+	<form action="{{ url_for('auth.login') }}" method="POST">
+		<input type="text" name = "username" placeholder="username" required/> </br>
+		<input type="password" name = "password" placeholder="password" required/></br>
+		<input type="submit" value = Login />
+		{% if error %}
+			<p class="error"><strong>Error:</strong> {{error}}</p>
+		{% endif %}
+	</form>
+</div>
 {% endblock %}
