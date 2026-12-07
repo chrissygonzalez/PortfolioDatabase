@@ -23,7 +23,36 @@ def get_posts(cursor, person_ids):
         ''',
         (person_ids,)
     )
-    return cursor.fetchall()
+    posts = cursor.fetchall()
+
+    # attach each post's comments as post['comments']
+    comments = get_comments(cursor, [p['post_id'] for p in posts])
+    for post in posts:
+        post['comments'] = comments.get(post['post_id'], [])
+    return posts
+
+def get_comments(cursor, post_ids):
+    """Get comments (oldest first) for a list of post_ids, as {post_id: [comments]}."""
+    if not post_ids:
+        return {}
+
+    cursor.execute(
+        '''
+            SELECT c.comment_id, c.post_id, c.responder_id, c.text, c.datetime,
+                pe.fname, pe.lname, pe.prof_id
+            FROM post_comment c
+            JOIN person pe ON pe.id = c.responder_id
+            WHERE c.post_id = ANY(%s)
+            ORDER BY c.datetime
+        ''',
+        (post_ids,)
+    )
+
+    # one query for every post, then sort the rows into a list per post
+    by_post = {}
+    for row in cursor.fetchall():
+        by_post.setdefault(row['post_id'], []).append(row)
+    return by_post
 
 def get_own_post(cursor, post_id, person_id):
     """Return the post if it exists and belongs to person_id; 404 / 403 otherwise."""
@@ -34,6 +63,21 @@ def get_own_post(cursor, post_id, person_id):
     if post['person_id'] != person_id:
         abort(403)
     return post
+
+def get_commments(cursor, post_ids):
+    """Get comments for a post"""
+    cursor.execute(
+        '''
+            SELECT c.comment_id, c.post_id, c.responder_id, c.text, c.datetime,
+                pe.fname, pe.lname, pe.prof_id
+            FROM post_comment c
+            JOIN person pe ON pe.id = c.responder_id
+            WHERE c.post_id = ANY(%s)
+            ORDER BY c.datetime
+        ''',
+        (post_ids,)
+    )
+    return cursor.fetchall()
 
 @bp.route('/create', methods=['POST'])
 @login_required
@@ -189,3 +233,98 @@ def edit(post_id):
 
     finally:
         cursor.close()
+
+@bp.route('/<int:post_id>/comment', methods=['POST'])
+@login_required
+def comment(post_id):
+    # imported only here to avoid a cycle
+    from .profile import get_owner
+
+    text = request.form.get('text', '').strip()
+    back = request.referrer or url_for('main.feed')
+
+    if not text:
+        flash('Comment cannot be empty.', 'error')
+        return redirect(back)
+
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        owner = get_owner(cursor)
+
+        # responder_id references person, so only people can comment
+        if owner is None or owner['account_type'] != 'person':
+            abort(403)
+
+        cursor.execute('SELECT 1 FROM post WHERE post_id = %s', (post_id,))
+        if cursor.fetchone() is None:
+            abort(404)
+
+        cursor.execute(
+            '''
+            INSERT INTO post_comment (post_id, responder_id, text, datetime)
+            VALUES (%s, %s, %s, now())
+            ''',
+            (post_id, owner['owner_id'], text)
+        )
+
+        conn.commit()
+        flash('Comment added.', 'success')
+        return redirect(back)
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+
+@bp.route('/<int:post_id>/comment/<int:comment_id>/delete', methods=['POST'])
+@login_required
+def delete_comment(post_id, comment_id):
+    # imported only here to avoid a cycle
+    from .profile import get_owner
+
+    back = request.referrer or url_for('main.feed')
+
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        owner = get_owner(cursor)
+
+        # responder_id references person, so only people can comment
+        if owner is None or owner['account_type'] != 'person':
+            abort(403)
+
+        cursor.execute(
+            'SELECT responder_id FROM post_comment WHERE comment_id = %s AND post_id = %s',
+            (comment_id, post_id)
+        )
+        row = cursor.fetchone()
+        if row is None:
+            abort(404)
+        if row['responder_id'] != owner['owner_id']:
+            abort(403)
+
+        # reactions reference the comment, so they go first
+        cursor.execute(
+            '''
+            DELETE FROM comment_reaction WHERE comment_id = %(cid)s AND post_id = %(pid)s;
+            DELETE FROM post_comment     WHERE comment_id = %(cid)s AND post_id = %(pid)s;
+            ''',
+            {'cid': comment_id, 'pid': post_id}
+        )
+
+        conn.commit()
+        flash('Comment deleted.', 'success')
+        return redirect(back)
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+    

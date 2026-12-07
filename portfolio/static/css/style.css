@@ -280,3 +280,32 @@ a.logo:hover {
 .project-article p {
     margin: 0;
 }
+
+.comments {
+    margin-top: 1em;
+    padding-left: 1em;
+    border-left: 2px solid var(--shadow);
+}
+
+.comment {
+    margin-bottom: 0.75em;
+}
+
+.comment p {
+    margin: 0.25em 0;
+}
+
+.comment-form {
+    display: flex;
+    gap: 10px;
+}
+
+.comment-form .form-field {
+    flex: 1;
+}
+
+.post {
+    padding-bottom: 1.5em;
+    margin-bottom: 1.5em;
+    border-bottom: 1px solid var(--shadow);
+}
