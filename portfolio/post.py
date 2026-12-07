@@ -28,4 +28,52 @@ def get_posts(cursor, person_ids):
 @bp.route('/create', methods=['POST'])
 @login_required
 def create():
-    return redirect(url_for('main.feed'))
+    # imported only here to avoid a cycle
+    from .profile import get_owner
+
+    text = request.form.get('text', '').strip()
+    media = request.form.get('media', '').strip()
+
+    if not text:
+        flash('Post cannot be empty.', 'error')
+        return redirect(url_for('main.feed'))
+    if media and not media.startswith(('http://', 'https://')):
+        flash('Photo link must start with http:// or https://', 'error')
+        return redirect(url_for('main.feed'))
+    
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        owner = get_owner(cursor)
+
+        # for now nly people can post
+        if owner is None or owner['account_type'] != 'person':
+            abort(403)
+        
+        cursor.execute(
+            '''
+            INSERT INTO post (person_id, text, datetime)
+            VALUES (%s, %s, now())
+            RETURNING post_id
+            ''',
+            (owner['owner_id'], text)
+        )
+        post_id = cursor.fetchone()['post_id']
+
+        if media:
+            cursor.execute(
+                'INSERT INTO post_media (post_id, media) VALUES (%s, %s)',
+                (post_id, media)
+            )
+
+        conn.commit()
+        flash('Posted!', 'success')
+        return redirect(url_for('main.feed'))
+    
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
