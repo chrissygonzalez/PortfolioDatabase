@@ -42,18 +42,34 @@
         </section>
 
         {# ---------- projects ---------- #}
-        <!-- TODO: don't let organizations create projects, but then they won't have any, so don't show this section for orgs? -->
+        {% if profile.prof_type == 'person'%}
         <section>
-            <h2>Projects</h2>
-            <a class="link-button" href="{{ url_for('project.create') }}">Add Project</a>
+            <div class="project-header">
+                <h2>Projects</h2>
+                <a class="link-button" href="{{ url_for('project.create') }}">Add Project</a>
+            </div>
             {% if projects %}
                 {% for p in projects %}
-                    <article>
-                        <h3>{{ p.title }}</h3>
+                    <article class="project-article">
+                        <div class="project-header">
+                            <h3>{{ p.title }}</h3>
+                            <div>
+                                {% if is_my_profile and my_person_id in p.members | map(attribute='id') | list %}
+                                    <a href="{{ url_for('project.edit', proj_id=p.proj_id) }}">Edit</a>
+                                {% endif %}
+                            </div>
+                        </div>
                         {% if p.descr %}<p>{{ p.descr }}</p>{% endif %}
                         <ul>
                             {% for m in p.members %}
-                                <li>{{ m.fname }} {{ m.lname }}{% if m.is_lead %} (lead){% endif %}</li>
+                                {% if m.prof_id %}
+                                    <li>
+                                        <a href="{{ url_for('profile.view', prof_id=m.prof_id) }}">{{ m.fname }} {{ m.lname }}</a>
+                                        {% if m.is_lead %} (lead){% endif %}
+                                    </li>
+                                {% else %}
+                                    {{ m.fname }} {{ m.lname }}
+                                {% endif %}
                             {% endfor %}
                         </ul>
                     </article>
@@ -62,6 +78,7 @@
                 <p>No projects yet.</p>
             {% endif %}
         </section>
+        {% endif %}
     </div>
 
     {# ---------- posts ---------- #}

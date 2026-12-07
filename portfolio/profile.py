@@ -363,6 +363,7 @@ def view(prof_id):
                                'id', person.id,
                                'fname', person.fname,
                                'lname', person.lname,
+                               'prof_id', person.prof_id,
                                'is_lead', project_member.is_lead
                            )
                            ORDER BY project_member.is_lead DESC, person.lname
@@ -411,9 +412,16 @@ def view(prof_id):
         )
         membership = cursor.fetchall()
 
+        my_person_id = (
+            owner['owner_id']
+            if owner is not None and owner['account_type'] == 'person'
+            else None
+        )
+
         return render_template(
             'profile/view.html',
             is_my_profile=is_my_profile,
+            my_person_id=my_person_id,
             profile=profile,
             tags=tags,
             contacts=contacts,
