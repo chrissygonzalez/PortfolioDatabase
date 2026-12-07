@@ -232,3 +232,9 @@ a.logo:hover {
 .comment-form .form-field {
     flex: 1;
 }
+
+.post {
+    padding-bottom: 1.5em;
+    margin-bottom: 1.5em;
+    border-bottom: 1px solid var(--shadow);
+}
