@@ -431,8 +431,7 @@ def view(prof_id):
             follower_count=follower_count,
             is_following=is_following,
             can_follow=can_follow,
-            posts=posts,
-            my_person_id=my_person_id
+            posts=posts
         )
     
     finally:
