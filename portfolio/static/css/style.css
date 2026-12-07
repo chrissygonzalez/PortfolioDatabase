@@ -75,10 +75,6 @@ a.logo:hover {
     background-color: var(--body-bkgd-color);
 }
 
-.active {
-    color: var(--active-nav-color);
-}
-
 .nav-link {
     text-decoration: none;
     color: var(--brand-green);
@@ -93,6 +89,9 @@ a.logo:hover {
     cursor: pointer;
 }
 
+.active {
+    background-color: var(--body-bkgd-color);
+}
 /* LANDING STYLES */
 
 .landing {
