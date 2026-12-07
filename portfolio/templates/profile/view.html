@@ -46,7 +46,9 @@
         <section>
             <div class="profile-section-header">
                 <h2>Projects</h2>
+                {% if is_my_profile %}
                 <a class="link-button" href="{{ url_for('project.create') }}">Add Project</a>
+                {% endif %}
             </div>
             {% if projects %}
                 {% for p in projects %}
