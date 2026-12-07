@@ -1,23 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <title>{% block title %}{% endblock %}</title>
 </head>
 <body>
     <header>
         {% if session.username %}
-            <a class="logo" href="{{ url_for('main.home') }}">Portfolio App</a>
+            <a class="logo" href="{{ url_for('main.home') }}">Portfolio</a>
             <div>
-                <a href="{{ url_for('main.feed')}}">Feed</a>
-                <a href="{{ url_for('profile.all_profiles')}}">Profiles</a>
-                <a href="{{ url_for('auth.logout') }}">Logout</a>
+                <a class="{{ 'active nav-link' if request.endpoint == 'main.feed' else 'nav-link' }}" 
+                    href="{{ url_for('main.feed')}}" href="{{ url_for('main.feed')}}">Feed</a>
+                <a class="{{ 'active nav-link' if request.endpoint == 'profile.all_profiles' else 'nav-link' }}" 
+                    href="{{ url_for('profile.all_profiles')}}">Profiles</a>
+                <a class="nav-link" href="{{ url_for('auth.logout') }}">Logout</a>
             </div>
         {% else %}
-            <a class="logo" href="{{ url_for('main.index') }}">Portfolio App</a>
+            <a class="logo" href="{{ url_for('main.index') }}">Portfolio</a>
             <div>
-                <a href="{{ url_for('auth.login') }}" class="{{ 'active' if request.endpoint == 'auth.login' else '' }}">Login</a>
-                <a href="{{ url_for('auth.register') }}" class="{{ 'active' if request.endpoint == 'auth.register' else '' }}">Register</a>
+                <a href="{{ url_for('auth.login') }}" class="{{ 'active nav-link' if request.endpoint == 'auth.login' else 'nav-link' }}">Login</a>
+                <a href="{{ url_for('auth.register') }}" class="{{ 'active nav-link' if request.endpoint == 'auth.register' else 'nav-link' }}">Register</a>
             </div>
         {% endif %}
     </header>
