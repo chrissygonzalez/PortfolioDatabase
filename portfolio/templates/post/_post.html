@@ -7,6 +7,9 @@
         {% if post.datetime %} · {{ post.datetime.strftime('%b %-d, %-I:%M %p') }}{% endif %}
     </header>
     <p>{{ post.text }}</p>
+    <button class="link-button" type="button" disabled title="Comments coming soon">Comment</button>
+    {# just a stub for now #}
+    
     {% if post.media %}
         <ul>
             {% for m in post.media %}
