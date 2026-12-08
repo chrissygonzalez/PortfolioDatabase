@@ -15,6 +15,23 @@
             {% endfor %}
         </ul>
     {% endif %}
+
+    {# only people can react; clicking your current reaction takes it back #}
+    {% set mine = post.reactions.get(my_person_id) %}
+    {% if my_person_id %}
+        <form class="form-buttons" method="POST" action="{{ url_for('post.react', post_id=post.post_id) }}">
+            <button type="submit" class="link-button{% if mine == 'like' %} primary{% endif %}"
+                name="value" value="like" title="Like"
+                aria-label="Like ({{ post.likes }})" aria-pressed="{{ 'true' if mine == 'like' else 'false' }}">▲ {{ post.likes }}</button>
+            <button type="submit" class="link-button{% if mine == 'dislike' %} primary{% endif %}"
+                name="value" value="dislike" title="Dislike"
+                aria-label="Dislike ({{ post.dislikes }})" aria-pressed="{{ 'true' if mine == 'dislike' else 'false' }}">▼ {{ post.dislikes }}</button>
+        </form>
+    {% else %}
+        {# orgs and logged-out viewers can't react, but can see the counts #}
+        <p>▲ {{ post.likes }} · ▼ {{ post.dislikes }}</p>
+    {% endif %}
+
     {% if my_person_id and post.person_id == my_person_id %}
         <div class="form-buttons">
             <a class="link-button" href="{{ url_for('post.edit', post_id=post.post_id) }}">Edit</a>
