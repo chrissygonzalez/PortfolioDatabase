@@ -41,3 +41,6 @@ We all worked on the whole app, but we each led work on specific features:
 - Chrissy: projects, landing page, CSS, blueprints
 - Mitzi: profiles, posts, feed, comments
 - Nomunaa: auth, tags, search, seed data
+
+### SQL queries and use cases
+Queries and use cases are described in [USE_CASES.md](USE_CASES.md)
