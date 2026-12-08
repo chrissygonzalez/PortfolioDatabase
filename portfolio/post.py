@@ -24,11 +24,15 @@ def get_posts(cursor, person_ids):
         (person_ids,)
     )
     posts = cursor.fetchall()
-
-    # attach each post's comments as post['comments']
-    comments = get_comments(cursor, [p['post_id'] for p in posts])
+    
+    # attach each post's comments and reactions
+    post_ids = [p['post_id'] for p in posts]
+    comments = get_comments(cursor, post_ids)
+    reactions = get_reactions(cursor, post_ids)
     for post in posts:
         post['comments'] = comments.get(post['post_id'], [])
+        # adds post['likes'], post['dislikes'], post['reactions'] ({reactor_id: value})
+        post.update(reactions.get(post['post_id'], {'likes': 0, 'dislikes': 0, 'reactions': {}}))
     return posts
 
 def get_comments(cursor, post_ids):
@@ -53,6 +57,39 @@ def get_comments(cursor, post_ids):
     for row in cursor.fetchall():
         by_post.setdefault(row['post_id'], []).append(row)
     return by_post
+
+def get_reactions(cursor, post_ids):
+    """Get reactions (distinct tuples of post and reactor) for a list of post_ids, as {post_id: [comments]}."""
+    if not post_ids:
+        return {}
+
+    cursor.execute(
+        '''
+            SELECT DISTINCT ON (post_id, reactor_id) post_id, reactor_id, value
+            FROM post_reaction
+            WHERE post_id = ANY(%s)
+            ORDER BY post_id, reactor_id, datetime DESC
+        ''',
+        (post_ids,)
+    )
+
+    # one query for every post, then sort the rows into a list per post
+    by_post = {}
+    for row in cursor.fetchall():
+        #default entry into by_post dict, so every post has something even if it has no reactions yet
+        post_info = by_post.setdefault(
+            row['post_id'],
+            {'likes': 0, 'dislikes': 0, 'reactions': {}}
+        )
+
+        post_info['reactions'][row['reactor_id']] = row['value']
+        if row['value'] == 'like':
+            post_info['likes'] += 1
+        elif row['value'] == 'dislike':
+            post_info['dislikes'] += 1
+
+    return by_post
+
 
 def get_own_post(cursor, post_id, person_id):
     """Return the post if it exists and belongs to person_id; 404 / 403 otherwise."""
@@ -328,3 +365,63 @@ def delete_comment(post_id, comment_id):
     finally:
         cursor.close()
     
+@bp.route('/<int:post_id>/react', methods=['POST'])
+@login_required
+def react(post_id):
+    # imported only here to avoid a cycle
+    from .profile import get_owner
+
+    value = request.form.get('value')
+    back = request.referrer or url_for('main.feed')
+
+    if value not in ('like', 'dislike'):
+        abort(400)
+
+    conn = get_db()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+
+        owner = get_owner(cursor)
+
+        if owner is None or owner['account_type'] != 'person':
+            abort(403)
+
+        cursor.execute('SELECT 1 FROM post WHERE post_id = %s', (post_id,))
+        if cursor.fetchone() is None:
+            abort(404)
+        
+        # post_reaction keeps every click, so the newest row is the current reaction
+        cursor.execute(
+            '''
+            SELECT value FROM post_reaction
+            WHERE post_id = %s AND reactor_id = %s
+            ORDER BY datetime DESC
+            LIMIT 1
+            ''',
+            (post_id, owner['owner_id'])
+        )
+        current = cursor.fetchone()
+
+        # clicking the reaction you already have takes it back
+        # if you have not already reacted, current is None and this if is skipped on the first condition
+        if current and current['value'] == value:
+            value = 'none'
+
+        cursor.execute(
+            '''
+            INSERT INTO post_reaction (post_id, reactor_id, value, datetime)
+            VALUES (%s, %s, %s, now())
+            ''',
+            (post_id, owner['owner_id'], value)
+        )
+
+        conn.commit()
+        return redirect(back)
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
